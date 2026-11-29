@@ -288,13 +288,11 @@ class StrategyDeveloperAgent:
     def generate_strategy(self, idea: str) -> Strategy:
         """Convert natural language idea to executable code"""
         # Use LLM to generate strategy logic
-        code = self.llm.generate(
-            f"Convert this trading idea to Python: {idea}"
-        )
+        code = self.llm.generate(f"Convert this trading idea to Python: {idea}")
         # Validate syntax
         strategy = self.validate_and_wrap(code)
         return strategy
-    
+
     def backtest_strategy(self, strategy: Strategy, data: pd.DataFrame):
         """Run backtest using FinRL environment"""
         env = FinRLStockTradingEnv(data)
@@ -362,16 +360,16 @@ class RiskManager:
         returns = portfolio.get_returns()
         var = np.percentile(returns, (1 - confidence) * 100)
         return var
-    
+
     def calculate_position_limits(self, account_value):
         """Dynamic position sizing based on volatility"""
         limits = {
-            'per_position': account_value * 0.10,  # 10% max
-            'sector': account_value * 0.30,        # 30% max
-            'total_exposure': account_value * 1.5  # 1.5x leverage max
+            "per_position": account_value * 0.10,  # 10% max
+            "sector": account_value * 0.30,  # 30% max
+            "total_exposure": account_value * 1.5,  # 1.5x leverage max
         }
         return limits
-    
+
     def approve_trade(self, order: Order) -> bool:
         """Validate order against risk limits"""
         if self.exceeds_position_limit(order):
@@ -529,23 +527,19 @@ class DebateSystem:
         self.bearish_agent = BearishResearcher()
         self.moderator = ModeratorAgent()
         self.max_rounds = max_rounds
-    
+
     def conduct_debate(self, ticker, context):
         debate_log = []
-        
+
         for round_num in range(self.max_rounds):
             # Bullish argument
-            bull_arg = self.bullish_agent.argue(
-                ticker, context, debate_log
-            )
+            bull_arg = self.bullish_agent.argue(ticker, context, debate_log)
             debate_log.append(("bull", bull_arg))
-            
+
             # Bearish rebuttal
-            bear_arg = self.bearish_agent.argue(
-                ticker, context, debate_log
-            )
+            bear_arg = self.bearish_agent.argue(ticker, context, debate_log)
             debate_log.append(("bear", bear_arg))
-        
+
         # Synthesize
         decision = self.moderator.synthesize(debate_log)
         return decision
@@ -560,72 +554,64 @@ class MultiAssetTradingEnv(gym.Env):
     """
     Custom gym environment for multi-asset portfolio trading
     """
+
     def __init__(self, df, initial_amount=1_000_000):
         super().__init__()
         self.df = df
         self.initial_amount = initial_amount
-        
+
         # State space: [balance, holdings, prices, indicators]
-        n_assets = df['tic'].nunique()
+        n_assets = df["tic"].nunique()
         n_indicators = 20  # technical indicators per asset
         state_dim = 1 + n_assets + n_assets + (n_assets * n_indicators)
-        self.observation_space = spaces.Box(
-            low=-np.inf, high=np.inf, shape=(state_dim,)
-        )
-        
+        self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(state_dim,))
+
         # Action space: continuous, -1 (sell all) to 1 (buy all)
-        self.action_space = spaces.Box(
-            low=-1, high=1, shape=(n_assets,)
-        )
-    
+        self.action_space = spaces.Box(low=-1, high=1, shape=(n_assets,))
+
     def step(self, actions):
         """Execute actions and return next state, reward"""
         # 1. Execute trades based on actions
         self._execute_trades(actions)
-        
+
         # 2. Update portfolio value
         self._update_portfolio()
-        
+
         # 3. Calculate reward (Sharpe ratio, returns, etc.)
         reward = self._calculate_reward()
-        
+
         # 4. Get next state
         next_state = self._get_state()
-        
+
         # 5. Check if episode is done
         done = self.terminal
-        
+
         return next_state, reward, done, {}
-    
+
     def _calculate_reward(self):
         """
         Multi-objective reward function
         """
         # Returns
         returns = (self.portfolio_value - self.prev_value) / self.prev_value
-        
+
         # Risk (volatility)
         volatility = self.returns_history.std()
-        
+
         # Sharpe ratio
         sharpe = returns / (volatility + 1e-6)
-        
+
         # Drawdown penalty
         drawdown = self._calculate_drawdown()
         drawdown_penalty = -abs(drawdown) if drawdown < -0.10 else 0
-        
+
         # Diversification bonus
         concentration = self._calculate_concentration()
         diversification_bonus = 1 - concentration
-        
+
         # Combined reward
-        reward = (
-            sharpe * 0.5 +
-            returns * 0.3 +
-            diversification_bonus * 0.1 +
-            drawdown_penalty * 0.1
-        )
-        
+        reward = sharpe * 0.5 + returns * 0.3 + diversification_bonus * 0.1 + drawdown_penalty * 0.1
+
         return reward
 ```
 
@@ -637,32 +623,32 @@ class RLTrainingPipeline:
         self.config = config
         self.env = None
         self.models = {}
-    
+
     def prepare_data(self, ticker_list, start_date, end_date):
         """Load and preprocess training data"""
         # 1. Download data
         df = download_data(ticker_list, start_date, end_date)
-        
+
         # 2. Add technical indicators
         df = add_indicators(df)
-        
+
         # 3. Handle missing values
         df = clean_data(df)
-        
+
         # 4. Split train/val/test
         train, val, test = split_data(df, [0.6, 0.2, 0.2])
-        
+
         return train, val, test
-    
-    def train_agent(self, algorithm='PPO'):
+
+    def train_agent(self, algorithm="PPO"):
         """Train RL agent"""
         # Create environment
         self.env = MultiAssetTradingEnv(self.train_data)
-        
+
         # Initialize agent
-        if algorithm == 'PPO':
+        if algorithm == "PPO":
             model = PPO(
-                'MlpPolicy',
+                "MlpPolicy",
                 self.env,
                 learning_rate=3e-4,
                 n_steps=2048,
@@ -671,11 +657,11 @@ class RLTrainingPipeline:
                 gamma=0.99,
                 gae_lambda=0.95,
                 clip_range=0.2,
-                verbose=1
+                verbose=1,
             )
-        elif algorithm == 'SAC':
+        elif algorithm == "SAC":
             model = SAC(
-                'MlpPolicy',
+                "MlpPolicy",
                 self.env,
                 learning_rate=3e-4,
                 buffer_size=100_000,
@@ -683,29 +669,29 @@ class RLTrainingPipeline:
                 batch_size=256,
                 tau=0.005,
                 gamma=0.99,
-                verbose=1
+                verbose=1,
             )
-        
+
         # Train
         model.learn(total_timesteps=100_000)
-        
+
         # Save
         model.save(f"{algorithm}_trading_agent")
         self.models[algorithm] = model
-        
+
         return model
-    
+
     def ensemble_agents(self):
         """Combine multiple agents for robustness"""
         predictions = []
-        
+
         for algo, model in self.models.items():
             pred = model.predict(self.current_state)
             predictions.append(pred)
-        
+
         # Average predictions
         ensemble_action = np.mean(predictions, axis=0)
-        
+
         return ensemble_action
 ```
 
@@ -722,21 +708,21 @@ class RLTrainingPipeline:
 class MarketDataManager:
     def __init__(self):
         self.providers = {
-            'yfinance': YFinanceAPI(),
-            'alpha_vantage': AlphaVantageAPI(),
-            'polygon': PolygonAPI(),
-            'ib': InteractiveBrokersAPI()
+            "yfinance": YFinanceAPI(),
+            "alpha_vantage": AlphaVantageAPI(),
+            "polygon": PolygonAPI(),
+            "ib": InteractiveBrokersAPI(),
         }
-    
-    def get_realtime_quote(self, ticker, provider='polygon'):
+
+    def get_realtime_quote(self, ticker, provider="polygon"):
         """Get real-time quote from provider"""
         return self.providers[provider].get_quote(ticker)
-    
-    def get_historical_data(self, ticker, start, end, provider='yfinance'):
+
+    def get_historical_data(self, ticker, start, end, provider="yfinance"):
         """Get historical OHLCV data"""
         return self.providers[provider].get_history(ticker, start, end)
-    
-    def get_orderbook(self, ticker, provider='ib'):
+
+    def get_orderbook(self, ticker, provider="ib"):
         """Get Level 2 order book data"""
         return self.providers[provider].get_orderbook(ticker)
 ```
@@ -754,45 +740,43 @@ class DataProcessor:
     def __init__(self):
         self.cache = DataCache()
         self.storage = DataStorage()
-    
+
     def process_market_data(self, raw_data):
         """Clean and normalize market data"""
         # 1. Handle missing values
         df = self.handle_missing(raw_data)
-        
+
         # 2. Adjust for splits and dividends
         df = self.adjust_prices(df)
-        
+
         # 3. Add technical indicators
         df = self.add_indicators(df)
-        
+
         # 4. Cache processed data
         self.cache.store(df)
-        
+
         # 5. Persist to database
         self.storage.save(df)
-        
+
         return df
-    
+
     def add_indicators(self, df):
         """Add technical indicators"""
         # Trend
-        df['SMA_20'] = df['close'].rolling(20).mean()
-        df['EMA_12'] = df['close'].ewm(span=12).mean()
-        
+        df["SMA_20"] = df["close"].rolling(20).mean()
+        df["EMA_12"] = df["close"].ewm(span=12).mean()
+
         # Momentum
-        df['RSI'] = ta.momentum.rsi(df['close'], window=14)
-        df['MACD'] = ta.trend.macd_diff(df['close'])
-        
+        df["RSI"] = ta.momentum.rsi(df["close"], window=14)
+        df["MACD"] = ta.trend.macd_diff(df["close"])
+
         # Volatility
-        df['BB_upper'] = ta.volatility.bollinger_hband(df['close'])
-        df['ATR'] = ta.volatility.average_true_range(
-            df['high'], df['low'], df['close']
-        )
-        
+        df["BB_upper"] = ta.volatility.bollinger_hband(df["close"])
+        df["ATR"] = ta.volatility.average_true_range(df["high"], df["low"], df["close"])
+
         # Volume
-        df['OBV'] = ta.volume.on_balance_volume(df['close'], df['volume'])
-        
+        df["OBV"] = ta.volume.on_balance_volume(df["close"], df["volume"])
+
         return df
 ```
 
@@ -816,21 +800,21 @@ class DataProcessor:
 
 ```python
 class BrokerInterface:
-    def __init__(self, broker='alpaca'):
+    def __init__(self, broker="alpaca"):
         self.broker = self._initialize_broker(broker)
-    
+
     def _initialize_broker(self, broker):
-        if broker == 'alpaca':
+        if broker == "alpaca":
             return AlpacaAPI(
-                api_key=os.getenv('ALPACA_API_KEY'),
-                api_secret=os.getenv('ALPACA_SECRET_KEY'),
-                paper=True  # Paper trading
+                api_key=os.getenv("ALPACA_API_KEY"),
+                api_secret=os.getenv("ALPACA_SECRET_KEY"),
+                paper=True,  # Paper trading
             )
-        elif broker == 'ib':
+        elif broker == "ib":
             return IBKRWrapper()
-        elif broker == 'binance':
+        elif broker == "binance":
             return BinanceAPI()
-    
+
     def place_order(self, order: Order):
         """Place order through broker"""
         try:
@@ -839,18 +823,18 @@ class BrokerInterface:
                 qty=order.quantity,
                 side=order.side,  # 'buy' or 'sell'
                 type=order.type,  # 'market', 'limit'
-                time_in_force='gtc',
-                limit_price=order.limit_price
+                time_in_force="gtc",
+                limit_price=order.limit_price,
             )
             return response
         except Exception as e:
             logger.error(f"Order failed: {e}")
             return None
-    
+
     def get_positions(self):
         """Get current positions"""
         return self.broker.list_positions()
-    
+
     def get_account(self):
         """Get account information"""
         return self.broker.get_account()
@@ -870,47 +854,49 @@ class BacktestEngine:
         self.initial_capital = initial_capital
         self.portfolio = Portfolio(initial_capital)
         self.results = []
-    
+
     def run(self):
         """Execute backtest"""
         for timestamp, market_data in self.data.iterrows():
             # 1. Update market state
             self.strategy.update(market_data)
-            
+
             # 2. Generate signals
             signals = self.strategy.generate_signals()
-            
+
             # 3. Execute trades
             for signal in signals:
                 if self.risk_check(signal):
                     self.portfolio.execute(signal, market_data)
-            
+
             # 4. Update portfolio value
             self.portfolio.update_value(market_data)
-            
+
             # 5. Record state
-            self.results.append({
-                'timestamp': timestamp,
-                'portfolio_value': self.portfolio.value,
-                'cash': self.portfolio.cash,
-                'positions': self.portfolio.positions.copy()
-            })
-        
+            self.results.append(
+                {
+                    "timestamp": timestamp,
+                    "portfolio_value": self.portfolio.value,
+                    "cash": self.portfolio.cash,
+                    "positions": self.portfolio.positions.copy(),
+                }
+            )
+
         return self.analyze_results()
-    
+
     def analyze_results(self):
         """Calculate performance metrics"""
         df = pd.DataFrame(self.results)
-        
+
         metrics = {
-            'total_return': self._calculate_return(df),
-            'sharpe_ratio': self._calculate_sharpe(df),
-            'max_drawdown': self._calculate_max_drawdown(df),
-            'win_rate': self._calculate_win_rate(df),
-            'profit_factor': self._calculate_profit_factor(df),
-            'calmar_ratio': self._calculate_calmar(df)
+            "total_return": self._calculate_return(df),
+            "sharpe_ratio": self._calculate_sharpe(df),
+            "max_drawdown": self._calculate_max_drawdown(df),
+            "win_rate": self._calculate_win_rate(df),
+            "profit_factor": self._calculate_profit_factor(df),
+            "calmar_ratio": self._calculate_calmar(df),
         }
-        
+
         return metrics
 ```
 
@@ -923,39 +909,37 @@ class LiveTradingEngine:
         self.supervisor = SupervisorAgent(config)
         self.broker = BrokerInterface(config.broker)
         self.running = False
-    
+
     def start(self):
         """Start live trading"""
         self.running = True
         logger.info("Live trading started")
-        
+
         while self.running:
             try:
                 # 1. Gather market data
                 market_data = self.fetch_market_data()
-                
+
                 # 2. Get agent recommendations
-                recommendations = self.supervisor.get_recommendations(
-                    market_data
-                )
-                
+                recommendations = self.supervisor.get_recommendations(market_data)
+
                 # 3. Risk management approval
                 approved_orders = self.risk_filter(recommendations)
-                
+
                 # 4. Execute orders
                 for order in approved_orders:
                     self.broker.place_order(order)
-                
+
                 # 5. Monitor positions
                 self.monitor_positions()
-                
+
                 # 6. Sleep until next iteration
                 time.sleep(self.config.update_interval)
-                
+
             except Exception as e:
                 logger.error(f"Error in trading loop: {e}")
                 self.handle_error(e)
-    
+
     def stop(self):
         """Stop live trading"""
         self.running = False
@@ -969,25 +953,23 @@ class ResearchPlatform:
     def __init__(self):
         self.analyst_team = AnalysisTeam()
         self.data_manager = DataManager()
-    
+
     def analyze_stock(self, ticker):
         """Comprehensive stock analysis"""
         # 1. Fundamental analysis
         fundamental = self.analyst_team.fundamental.analyze(ticker)
-        
+
         # 2. Technical analysis
         technical = self.analyst_team.technical.analyze(ticker)
-        
+
         # 3. Sentiment analysis
         sentiment = self.analyst_team.sentiment.analyze(ticker)
-        
+
         # 4. Generate report
-        report = self.generate_report(
-            ticker, fundamental, technical, sentiment
-        )
-        
+        report = self.generate_report(ticker, fundamental, technical, sentiment)
+
         return report
-    
+
     def strategy_playground(self):
         """Interactive strategy development"""
         # Jupyter notebook interface
@@ -995,7 +977,7 @@ class ResearchPlatform:
         # - Backtesting on-the-fly
         # - Performance visualization
         pass
-    
+
     def agent_builder(self):
         """Create custom agents"""
         # Define agent behavior
@@ -1015,40 +997,37 @@ class ResearchPlatform:
 class StrategyEnsemble:
     def __init__(self, strategies, weights=None):
         self.strategies = strategies
-        self.weights = weights or [1/len(strategies)] * len(strategies)
-    
+        self.weights = weights or [1 / len(strategies)] * len(strategies)
+
     def generate_signals(self, market_data):
         """Combine signals from multiple strategies"""
         signals = []
-        
+
         for strategy, weight in zip(self.strategies, self.weights):
             signal = strategy.generate_signal(market_data)
             signals.append(signal * weight)
-        
+
         # Aggregate (weighted average)
         ensemble_signal = sum(signals)
-        
+
         return ensemble_signal
-    
+
     def optimize_weights(self, historical_data):
         """Optimize strategy weights using Sharpe ratio"""
+
         def objective(weights):
             self.weights = weights
             returns = self.backtest(historical_data)
             sharpe = returns.mean() / returns.std()
             return -sharpe  # Minimize negative Sharpe
-        
-        constraints = {'type': 'eq', 'fun': lambda w: sum(w) - 1}
+
+        constraints = {"type": "eq", "fun": lambda w: sum(w) - 1}
         bounds = [(0, 1) for _ in self.strategies]
-        
+
         result = optimize.minimize(
-            objective,
-            self.weights,
-            method='SLSQP',
-            bounds=bounds,
-            constraints=constraints
+            objective, self.weights, method="SLSQP", bounds=bounds, constraints=constraints
         )
-        
+
         self.weights = result.x
         return self.weights
 ```
@@ -1059,23 +1038,23 @@ class StrategyEnsemble:
 class RegimeDetector:
     def __init__(self, n_regimes=3):
         self.hmm = GaussianHMM(n_components=n_regimes)
-        self.regimes = ['bull', 'sideways', 'bear']
-    
+        self.regimes = ["bull", "sideways", "bear"]
+
     def fit(self, returns):
         """Fit HMM to historical returns"""
         self.hmm.fit(returns.reshape(-1, 1))
-    
+
     def predict_regime(self, recent_returns):
         """Predict current market regime"""
         regime_idx = self.hmm.predict(recent_returns.reshape(-1, 1))[-1]
         return self.regimes[regime_idx]
-    
+
     def adapt_strategy(self, regime):
         """Adjust strategy based on regime"""
         strategy_params = {
-            'bull': {'risk_level': 'high', 'leverage': 1.5},
-            'sideways': {'risk_level': 'medium', 'leverage': 1.0},
-            'bear': {'risk_level': 'low', 'leverage': 0.5}
+            "bull": {"risk_level": "high", "leverage": 1.5},
+            "sideways": {"risk_level": "medium", "leverage": 1.0},
+            "bear": {"risk_level": "low", "leverage": 0.5},
         }
         return strategy_params[regime]
 ```
@@ -1084,48 +1063,48 @@ class RegimeDetector:
 
 ```python
 class PortfolioOptimizer:
-    def __init__(self, method='mean_variance'):
+    def __init__(self, method="mean_variance"):
         self.method = method
-    
+
     def optimize(self, returns, constraints=None):
         """Optimize portfolio weights"""
-        if self.method == 'mean_variance':
+        if self.method == "mean_variance":
             return self._markowitz(returns, constraints)
-        elif self.method == 'risk_parity':
+        elif self.method == "risk_parity":
             return self._risk_parity(returns)
-        elif self.method == 'black_litterman':
+        elif self.method == "black_litterman":
             return self._black_litterman(returns)
-    
+
     def _markowitz(self, returns, constraints):
         """Mean-variance optimization"""
         mean_returns = returns.mean()
         cov_matrix = returns.cov()
-        
+
         n_assets = len(mean_returns)
-        
+
         # Objective: minimize variance
         def objective(weights):
             return np.sqrt(weights @ cov_matrix @ weights)
-        
+
         # Constraint: weights sum to 1
         constraints = [
-            {'type': 'eq', 'fun': lambda w: np.sum(w) - 1},
+            {"type": "eq", "fun": lambda w: np.sum(w) - 1},
             # Target return
-            {'type': 'eq', 'fun': lambda w: w @ mean_returns - target_return}
+            {"type": "eq", "fun": lambda w: w @ mean_returns - target_return},
         ]
-        
+
         # Bounds: 0 <= weight <= 1
         bounds = [(0, 1) for _ in range(n_assets)]
-        
+
         # Optimize
         result = optimize.minimize(
             objective,
             np.ones(n_assets) / n_assets,  # initial guess
-            method='SLSQP',
+            method="SLSQP",
             bounds=bounds,
-            constraints=constraints
+            constraints=constraints,
         )
-        
+
         return result.x
 ```
 
@@ -1133,45 +1112,45 @@ class PortfolioOptimizer:
 
 ```python
 class ModelRetrainingPipeline:
-    def __init__(self, model, schedule='weekly'):
+    def __init__(self, model, schedule="weekly"):
         self.model = model
         self.schedule = schedule
         self.performance_threshold = 0.05  # Retrain if Sharpe drops by 5%
-    
+
     def monitor_performance(self):
         """Track live model performance"""
         recent_sharpe = self.calculate_sharpe(days=30)
-        baseline_sharpe = self.model.metadata['sharpe_ratio']
-        
+        baseline_sharpe = self.model.metadata["sharpe_ratio"]
+
         if recent_sharpe < baseline_sharpe * (1 - self.performance_threshold):
             logger.warning("Model performance degraded. Triggering retrain.")
             self.retrain()
-    
+
     def retrain(self):
         """Retrain model on latest data"""
         # 1. Fetch recent data
         recent_data = self.fetch_data(days=365)
-        
+
         # 2. Retrain
         self.model.fit(recent_data)
-        
+
         # 3. Backtest
         results = self.backtest(recent_data)
-        
+
         # 4. If improved, deploy
-        if results['sharpe_ratio'] > self.model.metadata['sharpe_ratio']:
+        if results["sharpe_ratio"] > self.model.metadata["sharpe_ratio"]:
             self.deploy_model(self.model)
             logger.info("Model retrained and deployed successfully")
         else:
             logger.warning("Retrained model underperformed. Keeping old model.")
-    
+
     def schedule_retraining(self):
         """Periodic retraining"""
-        if self.schedule == 'daily':
+        if self.schedule == "daily":
             schedule.every().day.at("00:00").do(self.retrain)
-        elif self.schedule == 'weekly':
+        elif self.schedule == "weekly":
             schedule.every().sunday.at("00:00").do(self.retrain)
-        elif self.schedule == 'monthly':
+        elif self.schedule == "monthly":
             schedule.every(30).days.do(self.retrain)
 ```
 
@@ -1285,40 +1264,40 @@ class MonitoringSystem:
     def __init__(self):
         self.metrics = MetricsCollector()
         self.alerting = AlertManager()
-    
+
     def monitor_agent_performance(self, agent_name):
         """Track agent execution metrics"""
         metrics = {
-            'response_time': self.metrics.get_response_time(agent_name),
-            'success_rate': self.metrics.get_success_rate(agent_name),
-            'cost_per_call': self.metrics.get_cost(agent_name),
-            'accuracy': self.metrics.get_accuracy(agent_name)
+            "response_time": self.metrics.get_response_time(agent_name),
+            "success_rate": self.metrics.get_success_rate(agent_name),
+            "cost_per_call": self.metrics.get_cost(agent_name),
+            "accuracy": self.metrics.get_accuracy(agent_name),
         }
-        
+
         # Alert if thresholds breached
-        if metrics['response_time'] > 5000:  # 5 seconds
+        if metrics["response_time"] > 5000:  # 5 seconds
             self.alerting.send(f"{agent_name} slow response: {metrics['response_time']}ms")
-        
-        if metrics['success_rate'] < 0.95:
+
+        if metrics["success_rate"] < 0.95:
             self.alerting.send(f"{agent_name} low success rate: {metrics['success_rate']}")
-        
+
         return metrics
-    
+
     def monitor_trading_performance(self):
         """Track trading metrics"""
         metrics = {
-            'total_pnl': self.metrics.get_pnl(),
-            'sharpe_ratio': self.metrics.get_sharpe(days=30),
-            'max_drawdown': self.metrics.get_drawdown(),
-            'win_rate': self.metrics.get_win_rate(),
-            'daily_var': self.metrics.get_var(confidence=0.95)
+            "total_pnl": self.metrics.get_pnl(),
+            "sharpe_ratio": self.metrics.get_sharpe(days=30),
+            "max_drawdown": self.metrics.get_drawdown(),
+            "win_rate": self.metrics.get_win_rate(),
+            "daily_var": self.metrics.get_var(confidence=0.95),
         }
-        
+
         # Circuit breaker
-        if metrics['total_pnl'] < -50000:  # $50k daily loss
+        if metrics["total_pnl"] < -50000:  # $50k daily loss
             self.alerting.send_critical("CIRCUIT BREAKER: Daily loss limit hit")
             self.halt_trading()
-        
+
         return metrics
 ```
 
@@ -1330,31 +1309,22 @@ import structlog
 
 logger = structlog.get_logger()
 
+
 class ObservableAgent:
     def __init__(self, name):
         self.name = name
         self.logger = logger.bind(agent=name)
-    
+
     def execute(self, task):
         self.logger.info("task_started", task_id=task.id, task_type=task.type)
-        
+
         try:
             result = self._process(task)
-            self.logger.info(
-                "task_completed",
-                task_id=task.id,
-                duration_ms=task.duration,
-                success=True
-            )
+            self.logger.info("task_completed", task_id=task.id, duration_ms=task.duration, success=True)
             return result
-        
+
         except Exception as e:
-            self.logger.error(
-                "task_failed",
-                task_id=task.id,
-                error=str(e),
-                traceback=traceback.format_exc()
-            )
+            self.logger.error("task_failed", task_id=task.id, error=str(e), traceback=traceback.format_exc())
             raise
 ```
 
@@ -1364,15 +1334,16 @@ from opentelemetry import trace
 
 tracer = trace.get_tracer(__name__)
 
+
 class TracedAgent:
     @tracer.start_as_current_span("agent.execute")
     def execute(self, task):
         span = trace.get_current_span()
         span.set_attribute("agent.name", self.name)
         span.set_attribute("task.type", task.type)
-        
+
         result = self._process(task)
-        
+
         span.set_attribute("task.result", result.status)
         return result
 ```

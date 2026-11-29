@@ -16,12 +16,16 @@ v1 doesn't trade in customer accounts. The schema is ready for a customer-side e
 
 ```python
 class AgentProduct(BaseModel):
-    id: str; name: str; version: str
-    desk_template: str              # e.g. "crypto_desk@3"
-    universe: str                   # universe id, or "customer" for T2
-    cadence: str                    # "daily 16:15 NY", "weekly", "on event"
-    style: str; risk_label: Literal["low", "medium", "high"]
-    tier: Literal["T1", "T2"]; status: Literal["beta", "live", "retired"]
+    id: str
+    name: str
+    version: str
+    desk_template: str  # e.g. "crypto_desk@3"
+    universe: str  # universe id, or "customer" for T2
+    cadence: str  # "daily 16:15 NY", "weekly", "on event"
+    style: str
+    risk_label: Literal["low", "medium", "high"]
+    tier: Literal["T1", "T2"]
+    status: Literal["beta", "live", "retired"]
 ```
 
 Starting catalog (illustrative): Crypto Daily Desk, US Value Committee, Macro Weekly, Systematic Trend. Each one is just a desk template from [AGENTS.md](AGENTS.md) with its own published track record.

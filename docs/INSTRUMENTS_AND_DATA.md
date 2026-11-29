@@ -6,18 +6,28 @@ One model covers every asset class. Asset-specific fields are optional and valid
 
 ```python
 class Instrument(BaseModel):
-    id: str                      # "FUT:CME:ZNH7", "EQ:ARCA:SPY", "FX:OANDA:EUR_USD", "CRP:COINBASE:BTC-USD"
+    id: str  # "FUT:CME:ZNH7", "EQ:ARCA:SPY", "FX:OANDA:EUR_USD", "CRP:COINBASE:BTC-USD"
     asset_class: Literal["EQUITY", "ETF", "FUTURE", "OPTION", "FX_SPOT", "CRYPTO_SPOT", "CRYPTO_PERP"]
-    venue: str; broker_id: str; currency: str
-    multiplier: Decimal = 1; tick_size: Decimal; lot_size: Decimal; min_qty: Decimal
-    calendar: str                # session calendar id; "24x7" for crypto
-    underlying: str | None       # options, futures on index, perps
-    expiry: date | None; strike: Decimal | None; right: Literal["C", "P"] | None
+    venue: str
+    broker_id: str
+    currency: str
+    multiplier: Decimal = 1
+    tick_size: Decimal
+    lot_size: Decimal
+    min_qty: Decimal
+    calendar: str  # session calendar id; "24x7" for crypto
+    underlying: str | None  # options, futures on index, perps
+    expiry: date | None
+    strike: Decimal | None
+    right: Literal["C", "P"] | None
     settlement: Literal["cash", "physical"] | None
-    first_notice: date | None; last_trade: date | None
-    fx_base: str | None; fx_quote: str | None; pip: Decimal | None
-    margin_model: str | None     # "broker", "span_est", "pct:10"
-    funding_model: str | None    # perps: venue funding schedule id
+    first_notice: date | None
+    last_trade: date | None
+    fx_base: str | None
+    fx_quote: str | None
+    pip: Decimal | None
+    margin_model: str | None  # "broker", "span_est", "pct:10"
+    funding_model: str | None  # perps: venue funding schedule id
 ```
 
 It maps onto slick-trader's `InstrumentDefinitionEvent`, which carries `tick_size`, `contract_multiplier`, quantity min/max/increment and `currency`. Fields slick-trader doesn't have yet are listed in [SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#required-slick-trader-changes). At the C++ boundary, prices and quantities are int64 fixed point scaled by 1e8, the same as slick-trader's `price_t` / `qty_t`. Python uses `Decimal` in the ledger and anything shown to customers, and float64 inside forge-sim.

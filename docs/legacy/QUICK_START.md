@@ -108,25 +108,27 @@ forge = SlickForge()
 supervisor = forge.create_supervisor()
 
 # Analyze a stock
-result = supervisor.execute({
-    'objective': 'Analyze AAPL and provide trading recommendation',
-    'ticker': 'AAPL',
-    'timeframe': '1D',
-    'analysis_types': ['technical', 'fundamental', 'sentiment']
-})
+result = supervisor.execute(
+    {
+        "objective": "Analyze AAPL and provide trading recommendation",
+        "ticker": "AAPL",
+        "timeframe": "1D",
+        "analysis_types": ["technical", "fundamental", "sentiment"],
+    }
+)
 
 # Print recommendation
-print(f"\n{'='*60}")
+print(f"\n{'=' * 60}")
 print(f"SlickForge Recommendation for {result['ticker']}")
-print(f"{'='*60}")
+print(f"{'=' * 60}")
 print(f"Decision: {result['decision']['action']}")
 print(f"Confidence: {result['decision']['confidence']:.2%}")
 print(f"Entry Price: ${result['decision']['entry_price']:.2f}")
 print(f"Stop Loss: ${result['decision']['stop_loss']:.2f}")
 print(f"Take Profit: ${result['decision']['take_profit']:.2f}")
 print(f"\nReasoning:")
-print(result['decision']['reasoning'])
-print(f"{'='*60}\n")
+print(result["decision"]["reasoning"])
+print(f"{'=' * 60}\n")
 ```
 
 Run it:
@@ -220,19 +222,12 @@ market_agent = MarketDataAgent()
 tech_analyst = TechnicalAnalyst()
 
 # Fetch data
-data = market_agent.execute({
-    'ticker': 'AAPL',
-    'period': '1mo',
-    'interval': '1h'
-})
+data = market_agent.execute({"ticker": "AAPL", "period": "1mo", "interval": "1h"})
 
 # Analyze
-analysis = tech_analyst.execute({
-    'ticker': 'AAPL',
-    'data': data['output']
-})
+analysis = tech_analyst.execute({"ticker": "AAPL", "data": data["output"]})
 
-print(analysis['output']['signals'])
+print(analysis["output"]["signals"])
 ```
 
 ### SlickForge Studio (GUI)
@@ -308,11 +303,7 @@ SlickForge uses specialized agent teams:
 Gathers market data:
 
 ```python
-from slickforge.agents.perception import (
-    MarketDataAgent,
-    NewsAgent,
-    SentimentAgent
-)
+from slickforge.agents.perception import MarketDataAgent, NewsAgent, SentimentAgent
 
 # Create agents
 market = MarketDataAgent()
@@ -320,20 +311,16 @@ news = NewsAgent()
 sentiment = SentimentAgent()
 
 # Gather intelligence
-market_data = market.execute({'ticker': 'AAPL'})
-latest_news = news.execute({'ticker': 'AAPL', 'days': 7})
-social_sentiment = sentiment.execute({'ticker': 'AAPL'})
+market_data = market.execute({"ticker": "AAPL"})
+latest_news = news.execute({"ticker": "AAPL", "days": 7})
+social_sentiment = sentiment.execute({"ticker": "AAPL"})
 ```
 
 ### 2. Analysis Team
 Analyzes markets:
 
 ```python
-from slickforge.agents.analysis import (
-    TechnicalAnalyst,
-    FundamentalAnalyst,
-    QuantAnalyst
-)
+from slickforge.agents.analysis import TechnicalAnalyst, FundamentalAnalyst, QuantAnalyst
 
 # Create analysts
 tech = TechnicalAnalyst()
@@ -341,56 +328,43 @@ fundamental = FundamentalAnalyst()
 quant = QuantAnalyst()
 
 # Conduct analysis
-tech_analysis = tech.execute({'ticker': 'AAPL', 'data': market_data})
-fund_analysis = fundamental.execute({'ticker': 'AAPL'})
-quant_signals = quant.execute({'ticker': 'AAPL', 'data': market_data})
+tech_analysis = tech.execute({"ticker": "AAPL", "data": market_data})
+fund_analysis = fundamental.execute({"ticker": "AAPL"})
+quant_signals = quant.execute({"ticker": "AAPL", "data": market_data})
 ```
 
 ### 3. Research Team
 Conducts research:
 
 ```python
-from slickforge.agents.research import (
-    BullishResearcher,
-    BearishResearcher,
-    StrategyDeveloper
-)
+from slickforge.agents.research import BullishResearcher, BearishResearcher, StrategyDeveloper
 
 # Create researchers
 bull = BullishResearcher()
 bear = BearishResearcher()
 
 # Get perspectives
-bull_case = bull.execute({'ticker': 'NVDA', 'context': analysis})
-bear_case = bear.execute({'ticker': 'NVDA', 'context': analysis})
+bull_case = bull.execute({"ticker": "NVDA", "context": analysis})
+bear_case = bear.execute({"ticker": "NVDA", "context": analysis})
 ```
 
 ### 4. Execution Team
 Makes trading decisions:
 
 ```python
-from slickforge.agents.execution import (
-    TraderAgent,
-    RiskManager,
-    PortfolioManager
-)
+from slickforge.agents.execution import TraderAgent, RiskManager, PortfolioManager
 
 # Create agents
 trader = TraderAgent()
 risk_mgr = RiskManager()
 
 # Generate signal
-signal = trader.execute({
-    'ticker': 'AAPL',
-    'context': {'analysis': analysis, 'research': research}
-})
+signal = trader.execute({"ticker": "AAPL", "context": {"analysis": analysis, "research": research}})
 
 # Risk approval
-approval = risk_mgr.execute({
-    'recommendation': signal
-})
+approval = risk_mgr.execute({"recommendation": signal})
 
-if approval['output']['approved']:
+if approval["output"]["approved"]:
     print(f"✓ Trade approved: {signal['output']['decision']}")
 else:
     print(f"✗ Trade rejected: {approval['output']['reason']}")
@@ -448,15 +422,12 @@ forge = SlickForge()
 supervisor = forge.create_supervisor()
 
 # Watchlist
-tickers = ['AAPL', 'MSFT', 'GOOGL', 'NVDA', 'TSLA']
+tickers = ["AAPL", "MSFT", "GOOGL", "NVDA", "TSLA"]
 
 # Analyze each
 for ticker in tickers:
-    result = supervisor.execute({
-        'objective': f'Analyze {ticker} for today',
-        'ticker': ticker
-    })
-    
+    result = supervisor.execute({"objective": f"Analyze {ticker} for today", "ticker": ticker})
+
     # Email results (if configured)
     forge.email_report(result)
 ```
@@ -473,28 +444,25 @@ Schedule with cron:
 # 1. Create strategy
 from slickforge.strategies import BaseStrategy
 
+
 class MyStrategy(BaseStrategy):
     def generate_signals(self, data):
-        if data['RSI'] < 30:
-            return 'BUY'
-        elif data['RSI'] > 70:
-            return 'SELL'
-        return 'HOLD'
+        if data["RSI"] < 30:
+            return "BUY"
+        elif data["RSI"] > 70:
+            return "SELL"
+        return "HOLD"
+
 
 # 2. Backtest in Crucible
 from slickforge.backtesting import BacktestEngine
 
-engine = BacktestEngine(
-    strategy=MyStrategy(),
-    ticker='AAPL',
-    start_date='2020-01-01',
-    end_date='2024-12-31'
-)
+engine = BacktestEngine(strategy=MyStrategy(), ticker="AAPL", start_date="2020-01-01", end_date="2024-12-31")
 
 results = engine.run()
 
 # 3. Deploy
-forge.deploy_strategy(MyStrategy(), mode='paper')
+forge.deploy_strategy(MyStrategy(), mode="paper")
 ```
 
 ---
@@ -526,7 +494,7 @@ llm:
 from slickforge.data import DataManager
 
 dm = DataManager()
-availability = dm.check_availability('AAPL')
+availability = dm.check_availability("AAPL")
 print(availability)
 ```
 

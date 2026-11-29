@@ -112,9 +112,9 @@ Three LLM debaters (aggressive, neutral, conservative) read the draft book, the 
 
 ```python
 class RiskAdvice(BaseModel):
-    scale: dict[str, float]          # sleeve -> factor in (0, 1]
-    veto: list[str]                  # instruments
-    hedges: list[HedgeProposal]      # go back through L2
+    scale: dict[str, float]  # sleeve -> factor in (0, 1]
+    veto: list[str]  # instruments
+    hedges: list[HedgeProposal]  # go back through L2
     rationale: str
 ```
 

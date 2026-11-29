@@ -58,24 +58,20 @@ from src.agents.registry import AgentRegistry
 from src.utils.config import load_config
 
 # Load configuration
-config = load_config('config/development.yaml')
+config = load_config("config/development.yaml")
 
 # Initialize agent registry
 registry = AgentRegistry(config)
 
 # Create supervisor
-supervisor = SupervisorAgent(
-    config=config.agents.supervisor,
-    agent_registry=registry
-)
+supervisor = SupervisorAgent(config=config.agents.supervisor, agent_registry=registry)
 
 # Execute trading task
-result = supervisor.execute({
-    'objective': 'Analyze NVDA and provide trading recommendation',
-    'ticker': 'NVDA'
-})
+result = supervisor.execute(
+    {"objective": "Analyze NVDA and provide trading recommendation", "ticker": "NVDA"}
+)
 
-print(result['decision'])
+print(result["decision"])
 ```
 
 ### Run Backtest

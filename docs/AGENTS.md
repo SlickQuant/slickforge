@@ -173,36 +173,48 @@ Agents get `list_skills` and `load_skill` tools, so prompts stay short and skill
 
 ```python
 class Idea(BaseModel):
-    id: str; desk: str; agent_version: str
-    revision_of: str | None              # Ideas are immutable; new evidence = new revision
-    as_of: datetime                      # decision time, PIT
-    summary: str                         # one plain sentence for retail
-    thesis: str                          # <= 5 sentences
-    instruments: list[str]; direction: Literal["long", "short", "flat", "abstain"]
-    horizon_days: int; catalysts: list[str]
-    assumptions: list[Assumption]        # testable, each with status
-    red_lines: list[RedLine]             # condition + pre-committed action
+    id: str
+    desk: str
+    agent_version: str
+    revision_of: str | None  # Ideas are immutable; new evidence = new revision
+    as_of: datetime  # decision time, PIT
+    summary: str  # one plain sentence for retail
+    thesis: str  # <= 5 sentences
+    instruments: list[str]
+    direction: Literal["long", "short", "flat", "abstain"]
+    horizon_days: int
+    catalysts: list[str]
+    assumptions: list[Assumption]  # testable, each with status
+    red_lines: list[RedLine]  # condition + pre-committed action
     info_grade: Literal["A", "B", "C"]
-    evidence: list[EvidenceRef]          # data artifact ids + provenance
-    confidence_raw: float                # model's own number
-    confidence: float                    # after per-agent calibration
+    evidence: list[EvidenceRef]  # data artifact ids + provenance
+    confidence_raw: float  # model's own number
+    confidence: float  # after per-agent calibration
     invalidation: str
-    model_ids: list[str]; prompt_hash: str; data_snapshot_id: str
+    model_ids: list[str]
+    prompt_hash: str
+    data_snapshot_id: str
+
 
 class Signal(BaseModel):
-    id: str; idea_id: str | None; source: str
-    identity: str                        # scoring identity: agent version, model ids, prompt and skill hashes
-    as_of: datetime; expires: datetime
-    instrument: str; score: float        # [-1, 1]; or target_weight
+    id: str
+    idea_id: str | None
+    source: str
+    identity: str  # scoring identity: agent version, model ids, prompt and skill hashes
+    as_of: datetime
+    expires: datetime
+    instrument: str
+    score: float  # [-1, 1]; or target_weight
     direction: Literal["long", "short", "abstain"]
-    horizon_sessions: int                # on the instrument's own calendar
+    horizon_sessions: int  # on the instrument's own calendar
     entry: Literal["next_close", "next_open"]
-    benchmark: str | None                # instrument id; None means absolute return
-    predicted_event: Literal["excess_return_positive"]   # what confidence is a probability of
-    scoring_contract: str                # e.g. "settle-v1"; a change starts a new score series
-    ref_price: Decimal                   # internal only, never published
-    stop: Decimal | None; target: Decimal | None
-    confidence: float | None             # calibrated P(predicted_event); None for abstain
+    benchmark: str | None  # instrument id; None means absolute return
+    predicted_event: Literal["excess_return_positive"]  # what confidence is a probability of
+    scoring_contract: str  # e.g. "settle-v1"; a change starts a new score series
+    ref_price: Decimal  # internal only, never published
+    stop: Decimal | None
+    target: Decimal | None
+    confidence: float | None  # calibrated P(predicted_event); None for abstain
 ```
 
 ## Memory and reflection

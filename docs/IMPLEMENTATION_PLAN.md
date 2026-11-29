@@ -145,12 +145,12 @@ flowchart LR
 - `ruff`, `mypy` and `pytest` config, with mypy's strict flags on `core/` only. `.gitattributes` with `* text=auto eol=lf`.
 - A ruff `banned-api` rule (TID251) bans wall-clock reads outside `core/clock.py`. It lands here rather than in WP0.4, so WP0.2 and WP0.3 are written against it from the start.
 - Pre-commit hooks run ruff and the generated-file check through `uv run`, so they use the versions in `uv.lock`. The generated-file check is a no-op until WP1.1 adds the spec and the generator, and fails if only one of them exists.
-- CI on Linux and Windows, synced with `uv sync --locked`:
+- CI on Linux, Windows and macOS, synced with `uv sync --locked`:
   - Linux: lint, typecheck, unit tests, and a `doctor` smoke test that must report the database `ok`. Postgres runs as a service container here.
-  - Windows: typecheck, unit tests and `doctor`. GitHub has no service containers on Windows runners, so the database check reports skipped.
+  - Windows and macOS: typecheck, unit tests and `doctor`. GitHub runs service containers on Linux only, so the database check reports skipped. The macOS runner is Apple Silicon and slick-queue-py is x86-64 only, so the bridge tests from WP1.1 skip there.
 - `slickforge` CLI entry point (`core/cli.py`, using typer), with `version` and `doctor` subcommands. `doctor` checks config, Postgres, data paths, keys and the slick-trader shm names. A broken check is reported as failed, never raised, and no detail shows the database password.
 
-**Done when** CI is green on an empty package and `uv run slickforge doctor` runs on both OSes.
+**Done when** CI is green on an empty package and `uv run slickforge doctor` runs on all three OSes.
 
 ### WP0.2 Core schemas (1 ew)
 

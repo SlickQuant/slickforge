@@ -52,12 +52,15 @@ Because the weights are shared, adding or removing an asset doesn't mean retrain
 
 **Action.**
 
-- `a ∈ [-1, 1]^N`, mapped to raw weights `a_i * w_max_i`. Then a deterministic projection:
-  1. per-asset caps,
-  2. gross cap per asset class,
-  3. global gross and net bounds,
-  4. scaling to a 10% annual target vol, using EWMA covariance,
-  5. a turnover deadband: keep the old weight if `|w_new - w_old| < δ_i`.
+- `a ∈ [-1, 1]^N`, mapped to raw weights `a_i * w_max_i`. Then a deterministic projection where **hard limits always win over the vol target**:
+  1. **Vol scaling first.** Scale the whole vector by `k = min(k_max, target_vol / ex_ante_vol)`, with a 10% annual target and EWMA covariance. `k_max` caps how much leverage scaling can add.
+  2. **Hard limits next.** Take the nearest point (weighted least squares) to the scaled vector that meets the per-asset caps, the per-class gross caps, and the global gross and net bounds. It's a small convex QP per day, solved deterministically. Ex-ante vol can end up below target, and that's accepted: vol is a target, limits are limits.
+  3. **Deadband last, and only where it stays feasible.** Keep the old weight if `|w_new - w_old| < δ_i` and the old weight still meets every current limit. A limit that has just tightened always beats the deadband.
+  4. **Final validation.** Every limit is checked on the output. A violation means a bug, so the projection fails closed: the target stays at the current book, an alert goes out, and the violating vector is never sent.
+- The property tests include these counterexamples:
+  - A single asset has 5% annual vol and a 20% cap. Scaling to a 10% portfolio vol would want 200%; the output must be 20%.
+  - A cap tightens from 20% to 10% while the old weight is 18% and the new raw weight is 17%. The deadband must not keep 18%.
+  - Global gross binds after the per-asset caps, with net bounds active on both sides.
 - No softmax. Softmax forces long-only and fully invested, which is wrong for a long/short multi-asset book.
 
 **Reward.** Per step (one day):
@@ -83,7 +86,10 @@ It's a log return, not a dollar change. Dollar rewards drift with NAV, which is 
   - FX rollover,
   - futures roll cost (calendar spread plus two commissions at each roll), once futures return.
 - Training randomizes cost parameters by ±50% so the agent doesn't overfit to one cost guess.
-- Live TCA refits the cost parameters monthly. The env always uses the latest fit.
+- **Cost models are versioned.** Each fit gets a `cost_model_id`, its calibration window and its fit date. Live TCA produces a new version monthly.
+- **Experiments pin a version.** A walk-forward fold whose test window starts at t may only use a cost model calibrated on data that ends before t. Before any live fills exist, folds use a conservative prior: published fees, plus spread and impact estimated from the vendor's quote history.
+- **Retrospective sensitivity is reported separately.** Re-running old folds under a later fit is a cost-sensitivity analysis. The promotion bar never uses it.
+- **Run manifests pin everything:** `data_snapshot_id`, `cost_model_id`, the feature-pipeline version, normalization statistics, model weights, the code hash and seeds. A snapshot and a seed alone can't reproduce a run.
 
 **Episodes.** Random start dates, 1-year length, with the starting book drawn from recent policy books. Missing history (for example, crypto before 2015) shows up as masked assets, not a shorter universe.
 
@@ -124,6 +130,7 @@ It's a log return, not a dollar change. Dollar rewards drift with NAV, which is 
 - **Registry entry per model.** It holds:
   - the code hash and config,
   - the data snapshot ids,
+  - the cost model version, feature-pipeline version and normalization statistics,
   - fold metrics and seeds,
   - the ensemble members.
 

@@ -44,9 +44,10 @@ The bridge messages are defined once, and the C++ header and the Python codec ar
 
 **Keys**
 
-There are two Ed25519 roles:
+There are three Ed25519 roles:
 
-- The **ledger key** is online and signs every DecisionRecord.
+- The **ledger key** is online and signs every internal DecisionRecord.
+- The **publication key** is online and signs public records. It's separate, so customers never need to trust the internal key.
 - The **owner key** is offline and signs limits, approvals and kill-switch re-arms.
 
 They have separate key ids, and both support rotation the way slick-premium-license does.
@@ -55,6 +56,30 @@ They have separate key ids, and both support rotation the way slick-premium-lice
 
 - MIT and Apache-2.0 projects (Vibe-Trading, TradingAgents, FinRL, FinRL-Trading, qlib, ai-berkshire) can be adapted, with attribution in a `NOTICE` file.
 - GPL code (lumibot) is never copied or imported. A GPL component, if one is ever used, runs as a separate process after a license check.
+
+## Acceptance gates
+
+A spec review on 2026-11-28 found eight gaps. Each one is closed by specific WPs, and each gate blocks the stage that depends on it.
+
+**Before any pilot with real money:**
+
+| # | Gap | Closed in | The test that proves it |
+|---|---|---|---|
+| G1 | exposure reservations for working orders | WP0.7 | two sells of 75 against a long of 100 can't both pass; a flip through zero is an open order; replace and recovery keep reservations right |
+| G2 | mandate expiry vs reduce-only | WP0.7, WP2.7 | expiry with positions and working orders on both sides: opens cancelled, reduces pass, cancels always pass |
+| G3 | projection order | WP0.6, WP1.6 | the vol-scaling and deadband counterexamples in [RL_AGENT.md](RL_AGENT.md#environment) |
+| G4 | "never adds risk" after advice | WP1.6, WP1.2, WP3.7 | vetoing one leg of a hedge group doesn't raise net exposure, ES or worst stress loss; legs stay inside the imbalance bound |
+| G5 | stale targets and restart safety | WP1.2, WP1.5 | an old generation is refused after a restart; crash tests at every lifecycle point |
+
+**Before collecting any record used for promotion or customer scorecards:**
+
+| # | Gap | Closed in | Done when |
+|---|---|---|---|
+| G6 | later cost fits leaking into backtests | WP0.6, WP2.5 | every run manifest pins a `cost_model_id` calibrated before the fold's test window |
+| G7 | scoring contract | WP0.2, WP3.5 | Signals carry benchmark, predicted event, entry convention, identity and `scoring_contract`, and allocation uses effective N |
+| G8 | public signing and time bounds | WP0.3 | public records are built, signed with the publication key and timestamped from the first day of the P3 record |
+
+The RL paper record (P2) needs G6. The LLM desk record (P3) needs G7 and G8.
 
 ## Repo layout (target)
 
@@ -132,16 +157,17 @@ flowchart LR
   - `execution.py`: ExecutionReport, PositionSnapshot, RiskState
   - `ledger.py`: DecisionRecord
   - `risk.py`: RiskAdvice
+  - `public.py`: PublicSignal, PublicRecord
 - `core/fixed.py`: `to_fixed(Decimal) -> int` and `from_fixed(int) -> Decimal` at scale 1e8, plus a rounding policy (half-even). Floats are refused.
 - `schemas/` JSON export via `slickforge schemas export`.
 
 **Tests**
 
 - Round trips through JSON.
-- Validation failures: score outside [-1, 1], RiskAdvice scale > 1, a naive datetime.
+- Validation failures: score outside [-1, 1], RiskAdvice scale > 1, a naive datetime, a Signal without `scoring_contract` or `benchmark` set (None must be explicit), and confidence on an abstain.
 - Property test: `from_fixed(to_fixed(x)) == x` for every Decimal that fits in 8 decimal places.
 
-### WP0.3 Ledger (1.5 ew)
+### WP0.3 Ledger and public chain (2.5 ew)
 
 **Table.** `decision_records` (Alembic):
 
@@ -165,7 +191,19 @@ A trigger rejects UPDATE and DELETE.
 - `slickforge ledger verify [--from --to]`.
 - A daily Merkle root job, `ledger/merkle.py`, which also produces inclusion proofs.
 
-**Keys.** Loaded from a path outside the repo, set in config. The private key is never logged and never sent to agents.
+**Keys.** Loaded from a path outside the repo, set in config. The private keys are never logged and never sent to agents.
+
+**Public chain** (`core/ledger/public.py`):
+
+- A second table, `public_records`. Each row holds:
+  - `public_seq` and the public payload,
+  - `public_prev_hash`,
+  - `internal_commitment = H(internal_record_hash || salt)`,
+  - the publication-key signature,
+  - the timestamp token.
+- Salts stay in the core, so an auditor can be shown a link without exposing internal records.
+- A batch job asks an independent timestamp authority for an RFC 3161 timestamp on each minute's batch root. Each record keeps its batch proof and token.
+- It runs from the first day of the P3 record, so records are anchored when they're made.
 
 **Tests**
 
@@ -173,6 +211,9 @@ A trigger rejects UPDATE and DELETE.
 - Reordering records makes verify fail.
 - Records signed with a rotated key still verify while that key is trusted.
 - 10k records written concurrently from 8 producers come out with a gapless seq.
+- A public record verifies from the public chain alone, without the internal ledger.
+- Removing a public record breaks the public chain, even though no internal record changed.
+- A timestamp token that doesn't cover the record's batch root is rejected.
 - Perf: at least 2k records/s on a dev laptop.
 
 ### WP0.4 Clock, config, scheduler (0.5 ew)
@@ -221,7 +262,7 @@ Price history arrives through the WP0.10 downloaders. The gateway reads the PIT 
 - Reading the same snapshot id twice gives byte-identical frames.
 - Fallback really switches vendor when the primary fails.
 
-### WP0.6 forge-sim v1 and baselines (3 ew)
+### WP0.6 forge-sim v1 and baselines (3.5 ew)
 
 **Strategy API** (`sim/strategy_api.py`): `Strategy.on_bar(snap: Snapshot, book: BookState) -> TargetWeights`. `Snapshot` only exposes data with `knowledge_time` at or before the bar.
 
@@ -233,9 +274,11 @@ Price history arrives through the WP0.10 downloaders. The gateway reads the PIT 
 
 **Rule books.** Per-asset-class modules are stateless rule books (costs, lots, funding, swaps, rolls), and the engine owns all state, as in Vibe-Trading's composite engine.
 
+**Cost models** (`sim/cost_registry.py`). Fits are versioned, each with its calibration window. Runs pin one by id in their manifest, and a fold only accepts a version calibrated before its test window.
+
 **Projection** (`portfolio/projection.py`):
 
-- Per-asset and per-class caps, gross and net bounds, vol targeting via EWMA covariance, and the deadband.
+- Vol scaling first, then the nearest feasible point under the hard limits (per-asset and per-class caps, gross and net bounds), then the deadband only where it stays feasible, then a final validation that fails closed ([RL_AGENT.md](RL_AGENT.md#environment)).
 - The same function runs in the sim, in the RL env and live.
 
 **Metrics** (`sim/metrics.py`): returns, vol, Sharpe, Sortino, max drawdown, turnover, cost drag, and P&L split by asset class.
@@ -250,13 +293,18 @@ Price history arrives through the WP0.10 downloaders. The gateway reads the PIT 
 - Determinism: the same snapshot and seed give the same result hash.
 - Fill-timing invariants, as in lumibot's test suite: for every asset class and bar size, no fill uses a price from before the order, and no bar is visible before it ends.
 - Cost sensitivity: runs at 1×, 2× and 3× fees, plus extra slippage, are full engine reruns, not rescaled P&L.
+- Projection counterexamples:
+  - a 5%-vol asset with a 20% cap stays at 20%,
+  - a tightened cap beats the deadband,
+  - random vectors always meet every limit after projection (property test).
+- Cost model pinning: a fold can't load a cost model calibrated past its test start.
 
 **Perf targets**
 
 - 40 assets × 20 years daily, end to end, in under 2s.
 - An env step under 50µs after numba warm-up.
 
-### WP0.7 slick-trader RiskGate and strategy API v3 (3.5 ew)
+### WP0.7 slick-trader RiskGate and strategy API v3 (4.5 ew)
 
 Today strategies, the web thread and any shm writer all publish to one `order_request_queue_` (`core/trading_engine.hpp:60`), and every connector reads it. Risk runs only in `StrategyBase::submit_order` (`strategy_base.hpp:323`). `close_all_positions` skips it (`:486`), and the web thread calls `submit_order`, `set_limits` and `halt_strategy` directly (`web_server.cpp:944`, `:1108`, `:1311`).
 
@@ -266,15 +314,12 @@ Today strategies, the web thread and any shm writer all publish to one `order_re
    - Add `order_intent_queue_`, the pre-gate queue, with config keys `order_intent_queue_size` and `order_intent_queue_shm_name`.
    - Keep `order_request_queue_` as the post-gate queue that only connectors read. Connector code doesn't change.
    - The post-gate shm name is for out-of-process connectors only. Document that.
-2. **RiskGate.** Add `include/slick-trader/core/risk_gate.hpp` and `src/core/risk_gate.cpp`, with `GateResult check(const Event& request, const GateContext& ctx)`. It checks, in this order:
-   - kill switch,
-   - whitelist and session,
-   - reduce-only,
-   - price band against the reference price,
-   - order quantity and notional,
-   - post-trade position,
-   - order rate and open-order count,
-   - RiskState freshness.
+2. **RiskGate.** Add `include/slick-trader/core/risk_gate.hpp` and `src/core/risk_gate.cpp`, with `GateResult check(const Event& request, const GateContext& ctx)`. It classifies each request as cancel, reduce or open, then applies the class rules and checks in [RISK.md](RISK.md#l0-riskgate).
+
+   Exposure checks count working orders through [reservations](RISK.md#reservations):
+   - `pos`, `buy_open` and `sell_open` per instrument and sleeve,
+   - updated on accept, partial fill, cancel ack, reject, expiry and replace,
+   - rebuilt from broker open orders after a restart.
 
    It wraps `RiskManager`, which keeps its limit storage. `RiskManager::validate_order` becomes the internal implementation.
 3. **OrderGateway.**
@@ -298,7 +343,13 @@ Today strategies, the web thread and any shm writer all publish to one `order_re
 - A raw `NewOrderEvent` on the intent queue that's over its limit is rejected, and the reject shows up on the bus.
 - `flatten` passes in reduce-only mode, but a flatten priced outside the band is rejected.
 - No limits entry means rejected.
-- With the kill switch on, only reduce-only orders pass.
+- With the kill switch on, only reduce orders and cancels pass.
+- Two sells of 75 against a long of 100: the second is classified as open and rejected under reduce-only. This is a regression test for today's `check_position_limit`.
+- A sell of 150 against a long of 100 is an open order, so the position limit applies (regression test).
+- Three buys of 90 with a position limit of 100: the second is rejected.
+- A replace holds the larger reservation until it's acknowledged. A partial fill followed by a cancel releases exactly the remainder.
+- After a restart, reservations rebuilt from broker open orders match the pre-crash state, and only cancels pass while `RECOVERING`.
+- A mandate expires with working orders on both sides: opens are cancelled, and reduces and cancels still pass.
 - Stale RiskState means only reduce-only orders pass.
 - An order posted from the web is gated on the worker thread (TSan-clean).
 - A v2 plugin is refused by the loader with a clear message.
@@ -363,7 +414,7 @@ Each one writes zstd-compressed NDJSON per venue, instrument, field and month, p
 
 **Tests.** A golden byte vector per message, decoded on both sides (the C++ test reads the vectors the generator writes).
 
-### WP1.2 forge_bridge plugin (3 ew)
+### WP1.2 forge_bridge plugin (4 ew)
 
 Lives in `slick-trader/strategies/forge_bridge/`, as an in-tree reference plugin built under `SLICK_TRADER_BUILD_STRATEGIES`.
 
@@ -377,10 +428,21 @@ Lives in `slick-trader/strategies/forge_bridge/`, as an in-tree reference plugin
 **Target assembler**
 
 - Begin, Entries, Commit, with a count and checksum check.
-- Idempotency set of the last 4096 `target_id`s.
+- A persisted generation per sleeve and account. A target at or below the last accepted generation is Nacked `STALE_GENERATION`. The generation is fsynced to the bridge journal before the Ack.
 - Nack when `l2_checked` is 0, when the target has expired, on an unknown instrument, or on a layout mismatch.
 
 **Parent manager.** Per sleeve and instrument, it diffs the target against PositionTracker and creates or replaces the parent order.
+
+**Recovery.** On start the bridge is `RECOVERING`:
+
+1. It replays its journal.
+2. It queries broker open orders and positions.
+3. It adopts or cancels unmatched child orders.
+4. It rebuilds the gate's reservations.
+
+Only then does it accept targets.
+
+**Hedge groups.** Entries that share a `hedge_group` are sliced in lockstep inside `max_leg_imbalance_bp` ([SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#rules)).
 
 **Algos** (`algos/twap.hpp`, `algos/limit_chase.hpp`) run on the injected clock. They respect `max_participation_bp` and `limit_band_bp`. If the window ends unfilled, the remainder is reported.
 
@@ -390,11 +452,20 @@ Lives in `slick-trader/strategies/forge_bridge/`, as an in-tree reference plugin
 - PositionSnapshot every 5s and on change.
 - RiskState every 1s. It reads gate and monitor state, which works because both run on the same thread.
 
-**Order ids.** `client_order_id = forge_<sleeve>_<target_id>_<n>`, routed back by the existing name prefix.
+**Order ids.** `client_order_id = forge_<sleeve>_<generation>_<n>`, routed back by the existing name prefix.
 
 **Tests** (unit tests on a fake clock, plus replay tests from WP1.3):
 
-- A repeated `target_id` is a no-op.
+- A repeated message for the last generation is acked again without trading.
+- An older generation is Nacked, including after a bridge restart.
+- Crash tests. The process is killed at four points:
+  - after a child submit, before its ack,
+  - after the ack, before a fill,
+  - after a fill, before the journal write,
+  - halfway through assembling a target.
+
+  In every case, recovery ends with no duplicate orders, positions that match the broker, and nothing trading toward an older generation.
+- A hedge group whose short leg lags pauses the long leg at the imbalance bound.
 - A half-sent target is dropped.
 - An expired target is Nacked.
 - TWAP slices sum to the target.
@@ -425,6 +496,7 @@ Lives in `slick-trader/strategies/forge_bridge/`, as an in-tree reference plugin
 
 - Attaches with `SpscQueue(name=..., element_size=256)`.
 - `send_target(tp) -> Ack | Nack`, with a timeout.
+- Persists the last sent generation per sleeve and account in the ledger. After a reconnect it resends only the newest generation.
 - A heartbeat task, and an event reader task that writes ExecReports to the ledger.
 - A RiskState cache with a staleness flag. `send_target` refuses to send if the state is stale.
 
@@ -441,12 +513,14 @@ Lives in `slick-trader/strategies/forge_bridge/`, as an in-tree reference plugin
   - liquidity (share of ADV), event blackouts.
 
   A soft failure is projected onto the limits. A hard failure rejects.
+- `risk/recheck.py`: compares a book after advice with the draft on the enforced measures (net per asset class and underlying, ES99, worst stress loss, Greeks per underlying, gross). An advice item that raises any of them is converted, so a veto on a hedge leg becomes a scale-down of the whole group. If that still fails, the item is dropped and logged.
 - `risk/stress.py`: linear revaluation for non-options, plus historical replays.
 - `risk/limits.py`: authors limits in YAML. `slickforge limits sign` compiles them to canonical JSON plus an owner signature, and that file is what slick-trader loads. Tightening can be signed by the ledger key. Loosening needs the owner key. Mandates ([RISK.md](RISK.md#mandates)) ship in the same signed file, so the gate enforces them with no extra channel.
 
 **Tests**
 
-- Property test: the projected book always satisfies every limit.
+- Property test: the projected book always meets every limit, including the counterexamples in [RL_AGENT.md](RL_AGENT.md#environment).
+- Vetoing the short leg of a long/short pair is converted into a group scale-down, because the veto on its own raises net exposure.
 - Stress golden values.
 - A loosened limit signed only by the ledger key is refused.
 
@@ -520,6 +594,7 @@ POV and CLOSE_AUCTION (Alpaca `opg`/`cls` orders), each with replay tests. ROLL 
 - `rl/folds.py`: expanding walk-forward folds (train, then 1 year of validation, then 1 year of test).
 - `rl/train.py`: PPO and SAC × 5 seeds. Optuna runs inside the train/validation ranges only. Runs execute in parallel processes.
 - `rl/ensemble.py`: averages actions across members.
+- Each fold's manifest pins a `cost_model_id` calibrated before its test window, plus the feature-pipeline version and the normalization statistics. Results under later cost fits go in a separate retrospective-sensitivity section, which the promotion bar ignores.
 - Report: OOS per fold vs the baselines, deflated Sharpe, drawdown comparison (the promotion bar in [RL_AGENT.md](RL_AGENT.md#training-protocol)).
 - `rl/registry.py`: a Postgres table plus the object store. It records the code hash, config, snapshot ids, fold metrics and members.
 
@@ -591,11 +666,24 @@ POV and CLOSE_AUCTION (Alpaca `opg`/`cls` orders), each with replay tests. ROLL 
 
   A case passes only if it passes on 4 of 5 runs, since one lucky run proves little. Each desk has 20-40 cases, run nightly against live models with a cost cap. Code checks the machine contract, and an LLM judge only grades prose.
 
-### WP3.5 Scorekeeper and calibration (2 ew)
+### WP3.5 Scorekeeper and calibration (2.5 ew)
 
-- `agents/scorekeeper.py`: resolves signals with the settlement rule in [AGENTS.md](AGENTS.md#scoring-and-calibration) (entry at the first final price after publication; immature, gap and unsettleable states), then computes hit rate, excess return, Brier, log loss, IC and paper P&L, and writes score records.
-- Calibration: a per-agent isotonic fit, refit weekly, capped at 0.6 below 50 resolved signals.
-- Feeds the Allocator weights (shrinkage, a minimum of 30 resolved signals).
+- `agents/scorekeeper.py` settles each signal under its `scoring_contract` ([AGENTS.md](AGENTS.md#scoring-and-calibration)):
+  - entry at the first final price after the anchored publication time,
+  - exit after `horizon_sessions`,
+  - return measured against the Signal's benchmark, and the predicted event.
+
+  It writes score records keyed by scoring identity.
+- Abstains are left out of Brier and calibration, and counted in coverage.
+- `agents/clusters.py`: merges overlapping, correlated signals into clusters for the effective N, with block-bootstrap intervals.
+- Calibration: an isotonic fit per identity, refit weekly, capped at 0.6 below an effective N of 50.
+- Feeds the Allocator weights (shrinkage, a minimum effective N of 30).
+
+**Tests**
+
+- A signal enters after its timestamp token's time, never before.
+- Thirty signals on one instrument with overlapping windows count as one cluster.
+- Changing the scoring contract starts a new series instead of rewriting old scores.
 
 ### WP3.6 Memory, reflection, thesis monitor (2 ew)
 
@@ -609,7 +697,12 @@ POV and CLOSE_AUCTION (Alpaca `opg`/`cls` orders), each with replay tests. ROLL 
 
 ### WP3.7 Risk committee (1 ew)
 
-Three debaters and a judge produce `RiskAdvice`. The Allocator applies `min(1, scale)` and runs hedges back through L2. Tests check that any advice can only shrink gross.
+Three debaters and a judge produce `RiskAdvice`. The Allocator applies `min(1, scale)`. Then `risk/recheck.py` (WP1.6) compares the result with the draft on every enforced measure, and converts or drops any advice that would raise one.
+
+**Tests**
+
+- Random advice never raises net exposure per asset class, ES99, worst stress loss or Greeks.
+- Vetoing one leg of a hedge group becomes a group scale-down.
 
 ### WP3.8 Quant lab: codegen sandbox and validators (2.5 ew)
 
@@ -638,11 +731,11 @@ Three debaters and a judge produce `RiskAdvice`. The Allocator applies `min(1, s
 
 - `publish/compliance/` runs the lexicon and classifier checks, plus the structural checks from [SIGNAL_PRODUCT.md](SIGNAL_PRODUCT.md#publish-pipeline).
 - A publication record goes to the ledger, which starts the embargo clock. L2 reads publication times to enforce the embargo on house sleeves.
-- `publish/public_view.py` turns a Signal into a PublicSignal, the only shape that leaves the core. It drops price fields for any venue whose `licenses.display` flag is false. The compliance check rejects a vendor price anywhere in the text, using the claim audit's evidence ids.
+- `publish/public_view.py` turns a Signal into a PublicSignal, the only shape that leaves the core. It runs when each signal is created, from the start of P3, so public records exist and are timestamped long before launch. A record that later fails compliance is published as withheld: the payload is hidden and the commitment is kept, so the public chain stays contiguous. It drops price fields for any venue whose `licenses.display` flag is false. The compliance check rejects a vendor price anywhere in the text, using the claim audit's evidence ids.
 
-**Replication.** A core job pushes signed published records to the hub's ingest endpoint. The hub verifies each signature and chain link and rejects anything else. Nothing flows from the hub back to the core, except the kill request the core polls for.
+**Replication.** A core job pushes public records (WP0.3) to the hub's ingest endpoint. The hub verifies the publication-key signature, the public chain link and the timestamp token, and rejects anything else. It never sees internal records. Nothing flows from the hub back to the core, except the kill request the core polls for.
 
-**Merkle roots.** The daily Merkle root goes to the website and a public git repo. Inclusion proofs are served by `/v1/proofs`.
+**Merkle roots.** The daily Merkle root of the public chain goes to the website and a public git repo. `/v1/proofs` serves inclusion proofs and timestamp tokens.
 
 ### WP4.3 Channels (3 ew)
 
@@ -734,7 +827,7 @@ Indicative, with 2 C++ and 2 Python engineers:
 | 18-28 | support, P5 prep | WP4.1-WP4.6 |
 | ~40 | | earliest launch: 6 months of forward record from week 14 |
 
-Total build is about 83 ew: P0 18, P1 12.5, P2 18, P3 19.5, P4 15.
+Total build is about 87 ew: P0 20.5, P1 13.5, P2 18, P3 20, P4 15.
 
 ## First two weeks
 

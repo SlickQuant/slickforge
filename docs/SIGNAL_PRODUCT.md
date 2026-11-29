@@ -34,7 +34,7 @@ A product can't move from beta to live until it has at least 6 months of forward
 flowchart LR
   A[Idea / Signal in ledger] --> C{Compliance checks}
   C -->|fail| Q[Hold for human review]
-  C -->|pass| S[Sign Ed25519 + hash chain]
+  C -->|pass| S[Public record: sign, chain, timestamp]
   S --> E[Embargo clock starts]
   S --> F[Fan out: API, WS, webhooks, MCP, dashboard, alerts]
   E --> H[House sleeves may trade after embargo]
@@ -62,7 +62,7 @@ The house trades too, so customers need to know they aren't being traded ahead o
 
 ## Track record
 
-- **Forward only.** Each signal counts from its signed publication time, and it enters at the first final price after that (the settlement rule in [AGENTS.md](AGENTS.md#scoring-and-calibration)). That's a price a customer could actually have traded at. Backtests never appear on retail pages. For LLM agents, a backtest before the model's training cutoff isn't evidence anyway (see [AGENTS.md](AGENTS.md#scoring-and-calibration)).
+- **Forward only.** Each signal counts from its anchored publication time (below), and it enters at the first final price after that (the settlement rule in [AGENTS.md](AGENTS.md#scoring-and-calibration)). That's a price a customer could actually have traded at. Backtests never appear on retail pages. For LLM agents, a backtest before the model's training cutoff isn't evidence anyway (see [AGENTS.md](AGENTS.md#scoring-and-calibration)).
 - **Scorecard per product.** It shows:
   - hit rate,
   - a calibration chart (stated confidence vs what happened),
@@ -70,10 +70,21 @@ The house trades too, so customers need to know they aren't being traded ahead o
   - a paper equity curve net of estimated costs, built from returns rather than prices,
   - max drawdown,
   - signal count and abstain count.
-- **Verifiable.** Customers can check that a signal existed before its outcome:
-  - Every published record carries its signature and `prev_hash`.
-  - A daily Merkle root of all published records goes to a public location: the website plus a public git repo.
-  - The API serves an inclusion proof for any record.
+- **Verifiable.** There are two separate claims, each with its own proof.
+  - **The record is unchanged and complete (inclusion).**
+    - Customers verify a public chain, not our internal ledger.
+    - Every published signal is a **PublicRecord**. It holds:
+      - the signal's public view,
+      - a `public_seq` and the previous public record's hash,
+      - a salted commitment to the internal ledger record, `H(internal_record_hash || salt)`.
+    - It's signed with a separate **publication key**. A signature over the full internal record can't vouch for a redacted payload, which is why the public record is signed on its own.
+    - The public chain is contiguous even though only some internal records are published. An auditor can be given a salt to check the link to the internal ledger.
+  - **The record existed before its outcome (time bound).**
+    - A daily Merkle root only proves a record existed by the time that root was published.
+    - So each batch of public records (one batch per minute) also gets an RFC 3161 timestamp from an independent timestamp authority. The token's time is the record's **anchored publication time**.
+    - Settlement enters at the first final price after that time, so every scored signal provably predates its entry price.
+  - **Where to check.** The daily Merkle root still goes to the website and a public git repo. `/v1/proofs/{record_id}` serves the inclusion proof and the timestamp token.
+  - **From day one of the record.** Public records are built and timestamped from the first day of the forward record (P3), though the hub launches in P4. The record customers see at launch was anchored when it was made, not rebuilt afterwards.
 
 ## Channels
 
@@ -128,11 +139,12 @@ Telegram, Discord and email, with a short summary and a link to the card.
 {
   "record_id": "sig_01J...", "product": "crypto_daily@3", "published_at": "2026-12-01T21:15:04Z",
   "instrument": "CRP:COINBASE:BTC-USD", "direction": "long", "score": 0.42,
-  "horizon_days": 10, "invalidation": "a daily close more than 6% below the entry close",
+  "horizon_sessions": 10, "invalidation": "a daily close more than 6% below the entry close",
   "confidence": 0.58, "risk_label": "high",
   "summary": "Funding has reset and spot demand is leading, so we lean long for about two weeks.",
   "idea_url": "https://hub.slickforge.ai/ideas/idea_01J...",
-  "signature": "ed25519:...", "prev_hash": "sha256:...", "disclaimer_id": "retail-v2"
+  "public_seq": 18342, "public_prev_hash": "sha256:...", "internal_commitment": "sha256:...",
+  "timestamp_token": "rfc3161:...", "signature": "ed25519:...", "disclaimer_id": "retail-v2"
 }
 ```
 

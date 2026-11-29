@@ -97,6 +97,21 @@ Checked in `Y:\repo` on 2026-11-28:
 - **Out-of-process broker registration is buggy.** `TradingEngine::wait_for_brokers_ready` has a null dereference on an empty read and an inverted loop condition, so in practice only the first IPC broker registers. The fix is item 9 in [SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#required-slick-trader-changes).
 - **`slick-trader-plan.md` and `slick-trader-strategies` are stale** against the current plugin API. `slick_quant` is an unrelated SaaS starter and isn't used.
 
+## Spec review (2026-11-28)
+
+A spec review found eight gaps. All eight checked out against the docs. The first is also a live bug in slick-trader: `RiskManager::check_position_limit` ignores working orders and counts a flip through zero as reducing. Each gap now has a fix in the docs and an acceptance gate in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#acceptance-gates).
+
+| # | Gap | Fix |
+|---|---|---|
+| 1 | no reservations for working orders | worst-case exposure with reservations ([RISK.md](RISK.md#reservations)) |
+| 2 | mandate expiry blocked exits | cancel, reduce and open request classes ([RISK.md](RISK.md#l0-riskgate)) |
+| 3 | vol scaling and the deadband could undo caps | limits win over the vol target, with a fail-closed validator ([RL_AGENT.md](RL_AGENT.md#environment)) |
+| 4 | shrinking gross didn't mean less risk | a full L2 recheck on enforced measures, and hedge groups ([RISK.md](RISK.md#l3-risk-committee)) |
+| 5 | old targets could win after a restart | persisted generations, and recovery before trading ([SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#rules)) |
+| 6 | the latest cost fit leaked into old folds | versioned, pinned cost models ([RL_AGENT.md](RL_AGENT.md#environment)) |
+| 7 | an underspecified scoring contract | benchmark, predicted event, identity, effective N ([AGENTS.md](AGENTS.md#scoring-and-calibration)) |
+| 8 | redacted records couldn't be verified | a separate public chain, commitments, RFC 3161 timestamps ([SIGNAL_PRODUCT.md](SIGNAL_PRODUCT.md#track-record)) |
+
 ## Open questions
 
 Decisions D1-D7 were settled on 2026-11-28 and are recorded in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#decisions). These are still open:

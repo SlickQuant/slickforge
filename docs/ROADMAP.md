@@ -17,13 +17,14 @@ flowchart LR
 - `core`: pydantic schemas (Instrument, Idea, Signal, TargetPortfolio, DecisionRecord) and the ledger with Ed25519 signing, hash chain and a verify tool.
 - `data`: the gateway, the bitemporal PIT store, quality checks, and daily history for the RL universe from Alpaca, OANDA and Coinbase, loaded by C++ downloaders.
 - `sim`: forge-sim daily engine, the cost model, projection, and the ERC and TSMOM baselines.
-- slick-trader: the mandatory RiskGate, REST/WS auth and the out-of-process registration fix (changes 1, 4 and 9 in [SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#required-slick-trader-changes)).
+- slick-trader: the mandatory RiskGate with reservations, the single-writer fix, REST/WS auth and the out-of-process registration fix (changes 1, 4, 7 and 9 in [SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#required-slick-trader-changes)).
 - New C++: the oanda-cpp SDK and the history downloaders.
 
 **Exit when:**
 
 - A TSMOM backtest reproduces exactly from its `data_snapshot_id`.
 - Tests show raw queue writes and `close_all_positions` both pass the gate.
+- The G1-G3 tests in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#acceptance-gates) pass: reservations, mandate classes and the projection counterexamples.
 - The ledger verify tool passes on a full day of records.
 
 ## P1: execution path
@@ -31,8 +32,7 @@ flowchart LR
 - slick-trader:
   - forge_bridge with its algos and the RiskState publisher,
   - the replay harness,
-  - the single-writer fix,
-  - L1 loss limits at account and global scope (changes 2, 6, 7, 8).
+  - L1 loss limits at account and global scope (changes 2, 6 and 8).
 - Python bridge client with layout tests on both sides.
 - First sleeve: vol-targeted TSMOM on crypto spot via Coinbase, run through slick-sim shadow, then paper, then a small pilot.
 
@@ -40,6 +40,7 @@ flowchart LR
 
 - 20 paper days with sim-vs-paper tracking error inside its bound.
 - Position reconciliation is clean.
+- G5 passes (restart and crash tests), and so do the P1 parts of G4 (the L2 recheck and hedge-group execution).
 - A kill-switch drill passes (trip, cancel, reduce-only, human re-arm).
 
 ## P2: RL v1 and asset breadth
@@ -51,7 +52,7 @@ flowchart LR
 **Exit when:**
 
 - RL beats ERC and TSMOM out of sample after costs, per the promotion bar.
-- 60 paper days on the full universe.
+- 60 paper days on the full universe, under run manifests that pin their cost model version (G6).
 - A human approves the pilot.
 
 ## P3: LLM desks (can start right after P0)
@@ -63,7 +64,7 @@ flowchart LR
 - L3 risk committee in advisory mode.
 - Quant lab: sandboxed strategy codegen with look-ahead validators.
 
-Signals go to the ledger and paper books only. This is where the forward record starts.
+Signals go to the ledger and paper books only. This is where the forward record starts, so G7 (the scoring contract) and G8 (timestamped public records) must be live on day one.
 
 **Exit when:**
 
@@ -78,7 +79,7 @@ Signals go to the ledger and paper books only. This is where the forward record 
   - tenancy, entitlements and Stripe,
   - the compliance checks and publish pipeline,
   - the embargo enforcement,
-  - daily Merkle roots.
+  - verification of the public chain built since P3 (daily Merkle roots, timestamp tokens, inclusion proofs).
 - Channels: REST and WS, webhooks, MCP server, dashboard, Telegram/Discord/email.
 - Legal review of products, disclaimers and the conflict policy.
 - An invite-only beta can open earlier, with clearly labelled beta products.

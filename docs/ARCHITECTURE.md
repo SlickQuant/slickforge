@@ -130,7 +130,7 @@ Intraday triggers (k-sigma moves, news, thesis red lines, risk breaches) run the
 - `payload_hash`, `prev_hash`, `signer_key_id`, `signature` (Ed25519)
 - `model_ids`, `prompt_hash`, `data_snapshot_id`
 
-The chain lets anyone check that a signal existed before its outcome. The writer verifies the chain tail before every append and refuses to extend a broken chain. The same signing setup as slick-premium-license (owner key, key ids, rotation) works here.
+The internal chain makes tampering evident to us and to auditors. On its own it proves nothing to customers: they get a separately signed public chain with independent timestamps (see [SIGNAL_PRODUCT.md](SIGNAL_PRODUCT.md#track-record)). The writer verifies the chain tail before every append and refuses to extend a broken chain. The same signing setup as slick-premium-license (owner key, key ids, rotation) works here.
 
 ## Package layout
 

@@ -15,16 +15,50 @@ Risk is code first. LLM risk agents give advice and can only make the book small
 
 Today `RiskManager::validate_order` only runs inside `StrategyBase::submit_order`. Anything that writes to `order_request_queue` directly skips it (see [SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#required-slick-trader-changes)). In v2 the gate sits between the order queue and the connectors, so every source passes it: plugins, ManualStrategy, `close_all_positions`, the bridge and any external writer.
 
-The gate checks each order, in this order:
+**Every request is classified first**, and each class has its own rules:
 
-1. Kill switch state at global, account and sleeve scope, and an active, unexpired [mandate](#mandates) bound to this account.
+| Class | What it is | Allowed when |
+|---|---|---|
+| cancel | cancelling a working order | always, if the sleeve owns the order. A cancel is never blocked by the kill switch, an expired mandate or stale state |
+| reduce | an order that can only shrink the position, counting every working order ([reservations](#reservations)) | also under the kill switch, reduce-only mode, an expired mandate and stale RiskState, subject to the price band and rate checks |
+| open | anything else, including a flip through zero | only with an active [mandate](#mandates), no kill switch, reduce-only off and fresh RiskState |
+
+A replace counts as a cancel of the old order plus a new request for the new size, and that request is classified on its own.
+
+**Checks for reduce and open orders**, in order:
+
+1. The class rules above.
 2. Instrument whitelist and trading session.
-3. Reduce-only mode. When on, only orders that shrink a position pass.
-4. Price band vs reference price (fat-finger guard, set per asset class).
-5. Max order quantity and notional (quantity × price × multiplier, in base currency).
-6. Post-trade position quantity and notional, per instrument and per underlying.
+3. Price band vs reference price (fat-finger guard, set per asset class).
+4. Max order quantity and notional (quantity × price × multiplier, in base currency).
+5. Worst-case exposure after the order, with reservations, per instrument, underlying, sleeve and account.
+6. For open orders, the mandate's limits: account binding, instrument list, max exposure, trades per day.
 7. Order rate and open-order count.
-8. RiskState freshness. If L1 state is stale, nothing passes except reduce-only orders.
+
+### Reservations
+
+The gate checks exposure as if every working order fills, not just the filled position. Today's `RiskManager::check_position_limit` (`src/core/risk_manager.cpp:63`) compares only the filled position plus the new order, which leaves two bugs:
+
+- Two sells of 75 against a long of 100 each look like they reduce, and together they leave a short of 50.
+- A sell of 150 against a long of 100 counts as reducing because |-50| < |100|, so it skips the position limit.
+
+For each instrument and sleeve, the gate keeps three numbers:
+
+- `pos`, the filled position,
+- `buy_open`, the unfilled quantity of working buy orders,
+- `sell_open`, the same for sells.
+
+The worst cases are `long_wc = pos + buy_open` and `short_wc = pos - sell_open`.
+
+- **Open check.** After the new order is added to its side, `|long_wc|` and `|short_wc|` both stay inside the position and notional limits. The same sums run per underlying, sleeve and account.
+- **Reduce check.** A sell reduces only if `pos > 0` and `sell_open + qty ≤ pos`. A buy reduces only if `pos < 0` and `buy_open + qty ≤ -pos`. Anything that could cross zero is an open order.
+- **Lifecycle:**
+  - Accepting an order reserves its quantity.
+  - A partial fill moves quantity from reserved to filled.
+  - A cancel ack, a reject or an expiry releases what's left.
+  - A replace holds the larger of the old and new reservation until the broker acknowledges it.
+- **Recovery.** After a restart, the gate rebuilds reservations from the broker's open orders and the fill journal before it accepts anything new. Until then it's `RECOVERING`, and only cancels pass.
+- **Buying power.** Alpaca counts open orders against buying power, so the L1 margin projection uses the same reservations.
 
 The gate denies by default. An instrument or sleeve with no limits entry is rejected. That's a change from v0.7, which allows a strategy with no limits through.
 
@@ -86,6 +120,17 @@ class RiskAdvice(BaseModel):
 
 A factor above 1 is a schema error. Hedges are proposals only. The Allocator adds them, and they go through L2 again.
 
+**What "never adds risk" means.** Shrinking gross isn't enough. Vetoing the short leg of a long/short pair lowers gross but raises net exposure and stress loss. So after all advice is applied (scales, vetoes and hedges), the Allocator reruns the full L2 check and compares the result with the draft book. None of these measures may rise:
+
+- net exposure per asset class and per underlying (absolute value),
+- 99% ES and the worst stress-scenario loss,
+- options delta, gamma and vega per underlying,
+- gross exposure.
+
+If an advice item would raise one, it's converted: a veto on one leg of a hedge group becomes a proportional scale-down of the whole group. If that still fails, the item is dropped and logged. The committee can make the book smaller, and never riskier on any enforced measure.
+
+**Hedge groups in execution.** TargetPortfolio entries that hedge each other share a `hedge_group`. The bridge slices them in lockstep and keeps the group's net risk inside a leg-imbalance bound. If one leg falls behind, the leading leg pauses. If the window ends with the legs at different fill ratios, the leading leg is brought back to the laggard's ratio and the remainder is reported ([SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#rules)).
+
 ## Kill switch
 
 - **Scopes:** sleeve, account, global.
@@ -137,8 +182,13 @@ Human approval takes the form of a **mandate**: an owner-signed record, after Vi
   - its limits: max order notional, max exposure, max leverage, max trades per day, allowed instruments,
   - an expiry.
 - **Who issues it.** An agent or the promotion pipeline can *propose* one. Only a human commits it, with `slickforge approve`.
-- **Expiry.** Pilot mandates last 30 days and live mandates 90. When a mandate expires, the sleeve goes reduce-only and drops back to paper until a human renews it.
-- **Enforcement.** Mandates ship inside the signed limits file. The RiskGate checks the account binding, the instrument list and the trades-per-day count on every order. A missing or expired mandate means the order is denied.
+- **Expiry.** Pilot mandates last 30 days and live mandates 90. When a mandate expires:
+  - its working open orders are cancelled,
+  - cancels and reduce orders keep working, so the sleeve can still exit,
+  - new open orders are denied,
+  - once the sleeve is flat it drops back to paper, until a human renews the mandate.
+- **Enforcement.** Mandates ship inside the signed limits file. The RiskGate checks the account binding, the instrument list, max exposure and the trades-per-day count on every *open* order ([L0 classes](#l0-riskgate)). A missing or expired mandate denies open orders only. It never blocks a cancel or a reduce order.
+- **Test.** A mandate expires while its sleeve holds positions and has working orders on both sides. The open orders are cancelled, reduce orders still pass, and a flip through zero is denied.
 - **Paper vs live.** Paper permission never implies live permission. A broker connection is read-only unless a mandate for that account is active.
 
 ## Promotion pipeline

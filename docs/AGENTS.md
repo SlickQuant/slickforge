@@ -191,11 +191,18 @@ class Idea(BaseModel):
 
 class Signal(BaseModel):
     id: str; idea_id: str | None; source: str
+    identity: str                        # scoring identity: agent version, model ids, prompt and skill hashes
     as_of: datetime; expires: datetime
     instrument: str; score: float        # [-1, 1]; or target_weight
-    horizon_days: int; ref_price: Decimal
+    direction: Literal["long", "short", "abstain"]
+    horizon_sessions: int                # on the instrument's own calendar
+    entry: Literal["next_close", "next_open"]
+    benchmark: str | None                # instrument id; None means absolute return
+    predicted_event: Literal["excess_return_positive"]   # what confidence is a probability of
+    scoring_contract: str                # e.g. "settle-v1"; a change starts a new score series
+    ref_price: Decimal                   # internal only, never published
     stop: Decimal | None; target: Decimal | None
-    confidence: float                    # calibrated
+    confidence: float | None             # calibrated P(predicted_event); None for abstain
 ```
 
 ## Memory and reflection
@@ -207,28 +214,38 @@ class Signal(BaseModel):
 
 ## Scoring and calibration
 
-**Settlement.** This follows TradingAgents 1.0's rule:
+The scoring contract is fixed before any record is collected, because the calibration maps and the allocation weights both depend on it. Its version (`scoring_contract`, starting at `settle-v1`) is on every Signal. Changing the contract starts a new score series instead of rewriting the old one.
 
-- A Signal enters at the first final price after its publication time: the next close, or the next open for sleeves that trade at the open. Its `ref_price` isn't used, so a stale reference can't flatter the score.
-- It exits at its horizon, and its return is measured against the benchmark named on the Signal.
-- It stays `immature` until enough sessions have traded. A missing bar marks it `gap` until the data arrives.
-- A signal that can never be priced (delisted, data gone) is `unsettleable`. It's reported, not dropped.
+**Settlement (`settle-v1`).** This follows TradingAgents 1.0's rule:
 
-Every Signal resolves this way, including abstains, which are scored as flat. The scorekeeper tracks per agent and per desk:
+- **Entry.** The first final price after the signal's anchored publication time (see [SIGNAL_PRODUCT.md](SIGNAL_PRODUCT.md#track-record)). That's the next close or the next open, as the Signal's `entry` field says. `ref_price` is never used, so a stale reference can't flatter the score.
+- **Exit.** The close `horizon_sessions` sessions later, on the instrument's own calendar. Crypto uses daily bars that end at the platform snapshot time.
+- **Return.** The instrument's direction-signed return minus the benchmark's return over the same entry and exit timestamps. With no benchmark, it's the absolute signed return.
+- **States.** A signal stays `immature` until enough sessions have traded. A missing bar marks it `gap` until the data arrives. A signal that can never be priced (delisted, data gone) is `unsettleable`, which is reported, not dropped.
 
-- hit rate,
-- excess return vs a stated benchmark,
-- Brier score and log loss on confidence,
+**What confidence means.** `confidence` is the probability of `predicted_event`. In `settle-v1` there's one event, `excess_return_positive`: the settled return above is greater than zero. Hitting a target or a stop isn't the event, so Brier scores and calibration maps stay comparable across agents.
+
+**Abstains.** An abstain has no confidence. It's left out of Brier, log loss and calibration. It's counted in the abstain rate and coverage, and held flat in paper P&L.
+
+**Identity.** Scores and calibration maps belong to a scoring identity: agent version, model ids, and prompt and skill hashes. A new identity starts its own series. It can borrow its parent's calibration map only through shrinkage, and the confidence cap below applies to it from the start.
+
+**Metrics**, per identity and per desk:
+
+- hit rate on the predicted event,
+- mean settled return,
+- Brier score and log loss,
 - rank IC for score signals,
 - net-of-cost paper P&L.
 
+**Effective sample size.** Overlapping signals aren't independent observations. Signals whose settlement windows overlap are merged into one cluster when they're on the same underlying, or on instruments with 60-day |ρ| > 0.7. The number of clusters is the effective N. Confidence intervals use cluster-robust estimates (block bootstrap).
+
 **Calibration.**
 
-- Each agent gets an isotonic map from raw confidence to observed hit rate, refit weekly.
+- Each identity gets an isotonic map from raw confidence to the observed rate of the predicted event, refit weekly.
 - Customers and the Allocator only see calibrated confidence.
-- Until an agent has at least 50 resolved signals, its confidence is capped at 0.6.
+- Until an identity reaches an effective N of 50, its confidence is capped at 0.6.
 
-**Allocator weights.** These come from forward scores, shrunk toward zero. A sleeve needs at least 30 resolved signals before it gets any weight.
+**Allocator weights.** These come from forward scores, shrunk toward zero. A sleeve needs an effective N of at least 30 (clusters, not raw signals) before it gets any weight.
 
 **The LLM look-ahead rule.**
 

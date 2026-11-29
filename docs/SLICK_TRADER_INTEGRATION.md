@@ -34,20 +34,25 @@ Prices and quantities are int64 scaled by 1e8, the same as slick-trader's `price
 **TargetPortfolio** is sent as `TargetBegin`, then N × `TargetEntry`, then `TargetCommit`. The bridge applies a target only after the commit arrives with a matching entry count and checksum. A half-sent target is dropped.
 
 ```cpp
-struct TargetBegin  { ForgeHeader h; char sleeve[32]; uint64_t target_id; int64_t as_of_ns;
+struct TargetBegin  { ForgeHeader h; char sleeve[32]; char account[16];
+                      uint64_t generation;          // strictly increasing per sleeve + account
+                      uint64_t target_id; int64_t as_of_ns;
                       int64_t valid_until_ns; uint32_t n_entries; uint8_t l2_checked; };
 struct TargetEntry  { ForgeHeader h; uint64_t target_id; char instrument[32]; uint8_t broker_id;
                       int64_t target_qty;            // signed, 1e8 scaled, absolute position
                       uint8_t exec_style;            // TWAP, LIMIT_CHASE, POV, CLOSE_AUCTION, ROLL
                       int64_t window_start_ns; int64_t window_end_ns;
-                      uint32_t max_participation_bp; int64_t limit_band_bp; };
+                      uint32_t max_participation_bp; int64_t limit_band_bp;
+                      uint32_t hedge_group;          // 0 = none; a group is worked in lockstep
+                      uint32_t max_leg_imbalance_bp; };
 struct TargetCommit { ForgeHeader h; uint64_t target_id; uint32_t n_entries; uint64_t checksum; };
 ```
 
-- `target_id` is the idempotency key. Sending the same id again is a no-op.
+- **`generation` orders targets.** It's strictly increasing per sleeve and account. The bridge fsyncs the last accepted generation to its journal before it Acks. A target at or below that generation is Nacked `STALE_GENERATION`, so a delayed or replayed old target can never move the book back toward an obsolete position, even after a restart.
+- **`target_id` identifies the message.** A repeat of the last accepted generation with the same `target_id` is acked again, with no trading.
 - `l2_checked` must be 1, or the bridge Nacks the target.
 - A target past `valid_until_ns` is Nacked and nothing trades.
-- Targets are absolute positions, not deltas. A resend can't double a trade.
+- **Targets are absolute positions, not deltas.** A duplicate can't double a trade. On its own, though, that doesn't stop an old target from winning. That's what `generation` is for.
 
 **Other commands:**
 
@@ -65,8 +70,16 @@ struct TargetCommit { ForgeHeader h; uint64_t target_id; uint32_t n_entries; uin
 ## Rules
 
 - **Stale state fails closed.** If the bridge gets no Python heartbeat for 5s, it finishes the current child slice and starts no new parent orders. Positions are held, not flattened, since a dead brain isn't a market event. If Python gets no RiskState for 5s, it stops sending targets.
-- **The ledger links every order to an artifact.** Each child `client_order_id` is `forge_<sleeve>_<target_id>_<n>`, so the ledger can join every order and fill back to the target, and from there to the Ideas and Signals behind it. StrategyManager already routes order events by name prefix.
+- **The ledger links every order to an artifact.** Each child `client_order_id` is `forge_<sleeve>_<generation>_<n>`, so the ledger can join every order and fill back to the target, and from there to the Ideas and Signals behind it. StrategyManager already routes order events by name prefix.
 - **Positions are reconciled.** The ledger's position per sleeve is checked against `PositionSnapshot` every 5s, and against broker positions at each session close. A persistent mismatch trips the kill switch for that sleeve.
+- **Recovery comes before trading.** After a bridge or engine restart, the bridge starts in `RECOVERING`:
+  1. It replays its journal: the last generation, its parents and their child order ids.
+  2. It queries the broker's open orders and positions.
+  3. It adopts or cancels any child order it can't match.
+  4. It rebuilds the gate's [reservations](RISK.md#reservations).
+
+  Only then does it accept targets, and Python resends only its newest generation. Child ids are deterministic, so after a crash a resubmitted child can be matched to an order the broker already has.
+- **Hedge groups.** Entries that share a `hedge_group` are sliced in lockstep, and the group's net risk stays inside `max_leg_imbalance_bp`. If one leg falls behind, the leading leg pauses. If the window ends with the legs at different fill ratios, the leading leg is brought back to the laggard's ratio and the remainder is reported.
 
 ## Execution algos in forge_bridge
 
@@ -90,9 +103,10 @@ These are dependencies for SlickForge. They're done in the slick-trader repo, ea
    - Add a gate stage between the request queue and the connectors, so connectors only read post-gate orders.
    - Let flattening orders through in reduce-only mode with price bands, rather than skipping the gate.
    - Make the gate deny instruments and strategies that have no limits entry.
+   - Track working orders. The gate's exposure checks count [reservations](RISK.md#reservations), which fixes two bugs in today's `check_position_limit`: it ignores working orders, and it counts a flip through zero as reducing.
    - If the request queue reports loss, treat it as a kill-switch event.
 
-   The plan (WP0.7 in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#wp07-slick-trader-riskgate-and-strategy-api-v3-35-ew)): split the queue into a pre-gate intent queue, drained on the StrategyManager thread, and a post-gate queue that only connectors read. Strategies get an `OrderGateway` instead of the raw queue (strategy API v3).
+   The plan (WP0.7 in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#wp07-slick-trader-riskgate-and-strategy-api-v3-45-ew)): split the queue into a pre-gate intent queue, drained on the StrategyManager thread, and a post-gate queue that only connectors read. Strategies get an `OrderGateway` instead of the raw queue (strategy API v3).
 2. **forge_bridge plugin.** The channels, messages and algos above, plus the RiskState publisher. It needs the API v3 `on_timer` hook to poll its command ring, since IStrategy v2 only has market data and order callbacks.
 3. **Alpaca and OANDA connectors** (decision D1).
    - Alpaca, on alpaca-cpp, covers equities, ETFs and options, including OPRA data and auction (`opg`/`cls`) orders.

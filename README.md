@@ -1,1 +1,55 @@
-# slickforge
+# SlickForge ⚒️
+
+### Slick Intelligence. Forged Returns.
+
+**A product of Slick Quant LLC**
+
+SlickForge is a team of AI quant agents that research, size and trade a multi-asset book: stocks, ETFs, futures, options, FX and crypto. LLM research desks write ideas and signals, an RL agent runs a daily multi-asset sleeve, and deterministic risk layers have the last word on every order. The same research agents can be rented by customers as signal feeds or as their own dedicated instances.
+
+**Status:** design phase. This repo holds the v2 design. Code comes next, following the [roadmap](docs/ROADMAP.md).
+
+## How it works
+
+- **Research desks** (equity value committee, macro, crypto, options, events) debate in fixed graphs and publish typed Ideas and Signals. They never place orders.
+- **An RL agent** sets daily long/short weights across ETFs, FX and crypto, with futures coming later. It's trained and validated in a deterministic simulator that shares its cost model with live trading.
+- **The Allocator** turns all sleeves into one target book. Python risk checks it, an LLM risk committee can shrink it, and a mandatory C++ risk gate in slick-trader checks every order.
+- **Everything lands in a signed, hash-chained ledger.** Agents are scored and calibrated on forward results only.
+- **SlickForge Hub** publishes signals to customers over API, WebSocket, webhooks, MCP and a dashboard, with a verifiable forward track record.
+
+```text
+research desks ─┐
+RL agent ───────┼─> Allocator ─> L2 risk ─> forge_bridge ─> RiskGate ─> brokers
+systematic ─────┘        │                (slick-trader, C++)
+                         └─> ledger ─> Hub (customers)
+```
+
+## Docs
+
+| Doc | What's in it |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | design rules, process map, components, stack |
+| [Agents](docs/AGENTS.md) | desks, graphs, skills, memory, scoring |
+| [Risk](docs/RISK.md) | risk layers, kill switch, autonomy tiers, promotion gates |
+| [RL agent](docs/RL_AGENT.md) | multi-asset daily RL design |
+| [Instruments and data](docs/INSTRUMENTS_AND_DATA.md) | contract model, data gateway, point-in-time storage |
+| [slick-trader integration](docs/SLICK_TRADER_INTEGRATION.md) | bridge protocol, required C++ changes |
+| [Signal product](docs/SIGNAL_PRODUCT.md) | renting agents and signals to customers |
+| [Roadmap](docs/ROADMAP.md) | phases and exit criteria |
+| [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | work packages, files, tests, estimates |
+| [Design review](docs/DESIGN_REVIEW.md) | v1 gaps and what we borrowed from other projects |
+
+The v1 docs are kept in [docs/legacy/](docs/legacy/). The brand docs are [BRAND_IDENTITY.md](BRAND_IDENTITY.md) and [LOGO_CONCEPTS.md](LOGO_CONCEPTS.md).
+
+## Built on
+
+- slick-trader: C++ trading engine (brokers, OMS, positions, risk gate)
+- slick-sim: exchange simulator, used as the paper/shadow venue
+- slick-queue-py: shared-memory queues between Python and C++
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
+## Disclaimer
+
+SlickForge is research software. Trading involves substantial risk of loss. Nothing here or in any signal it produces is investment advice. Test thoroughly in simulation and paper trading before using real capital.

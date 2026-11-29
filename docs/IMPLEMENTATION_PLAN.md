@@ -142,11 +142,15 @@ flowchart LR
 ### WP0.1 Repo bootstrap (0.5 ew)
 
 - `pyproject.toml` with optional groups (`sim`, `rl`, `agents`, `hub`), so a hub deploy doesn't pull in torch.
-- `ruff`, `mypy` and `pytest` config. `.gitattributes` with `* text=auto eol=lf`. A pre-commit hook for ruff and the generated-file check.
-- CI: Windows and Linux, lint, typecheck, unit tests. Postgres runs as a CI service container.
-- `slickforge` CLI entry point (`core/cli.py`, using typer), with `version` and `doctor` subcommands. `doctor` checks Postgres, data paths, keys and the slick-trader shm names.
+- `ruff`, `mypy` and `pytest` config, with mypy's strict flags on `core/` only. `.gitattributes` with `* text=auto eol=lf`.
+- A ruff `banned-api` rule (TID251) bans wall-clock reads outside `core/clock.py`. It lands here rather than in WP0.4, so WP0.2 and WP0.3 are written against it from the start.
+- Pre-commit hooks run ruff and the generated-file check through `uv run`, so they use the versions in `uv.lock`. The generated-file check is a no-op until WP1.1 adds the spec and the generator, and fails if only one of them exists.
+- CI on Linux and Windows, synced with `uv sync --locked`:
+  - Linux: lint, typecheck, unit tests, and a `doctor` smoke test that must report the database `ok`. Postgres runs as a service container here.
+  - Windows: typecheck, unit tests and `doctor`. GitHub has no service containers on Windows runners, so the database check reports skipped.
+- `slickforge` CLI entry point (`core/cli.py`, using typer), with `version` and `doctor` subcommands. `doctor` checks config, Postgres, data paths, keys and the slick-trader shm names. A broken check is reported as failed, never raised, and no detail shows the database password.
 
-**Done when** CI is green on an empty package and `uv run slickforge doctor` runs.
+**Done when** CI is green on an empty package and `uv run slickforge doctor` runs on both OSes.
 
 ### WP0.2 Core schemas (1 ew)
 
@@ -218,8 +222,8 @@ A trigger rejects UPDATE and DELETE.
 
 ### WP0.4 Clock, config, scheduler (0.5 ew)
 
-- `core/clock.py`: a `Clock` protocol with `LiveClock` and `SimClock` (stepped). No module may call `datetime.now()` directly, and a ruff rule bans it outside `clock.py`.
-- `core/config.py`: pydantic-settings, with YAML files layered in the order base, env, local. Secrets come from env or the OS keyring, never from files in the repo.
+- `core/clock.py`: a `Clock` protocol with `LiveClock` and `SimClock` (stepped). No other module reads the wall clock. The ruff ban from WP0.1 already enforces that and exempts this file. It can't see method reads such as `loop.time()`, so the scheduler takes time only from the injected clock.
+- `core/config.py`: WP0.1 ships env-only settings. This adds YAML files layered in the order base, env, local. Secrets come from env or the OS keyring, never from files in the repo.
 - `core/scheduler.py`: an asyncio cron on exchange calendars (`exchange_calendars`, plus a 24x7 calendar for crypto) that runs jobs on the injected clock.
 
 **Tests.** A scheduler run on `SimClock` fires jobs at the expected session times across a DST change.

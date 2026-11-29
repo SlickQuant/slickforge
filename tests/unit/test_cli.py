@@ -1,0 +1,107 @@
+"""CLI behaviour: `slickforge version` and `slickforge doctor`."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from slickforge import __version__
+from slickforge.core import doctor
+from slickforge.core.cli import app
+from slickforge.core.doctor import Check, Status
+
+runner = CliRunner()
+
+
+def _env(data_root: Path, *, database_url: str = "", key_dir: str = "") -> dict[str, str]:
+    """Every SLICKFORGE_* value we care about, so ambient config cannot leak in."""
+    return {
+        "SLICKFORGE_DATA_ROOT": str(data_root),
+        "SLICKFORGE_DATABASE_URL": database_url,
+        "SLICKFORGE_KEY_DIR": key_dir,
+        "SLICKFORGE_SHM_CMD": "forge.cmd",
+        "SLICKFORGE_SHM_EVT": "forge.evt",
+    }
+
+
+def test_version_prints_package_and_python() -> None:
+    result = runner.invoke(app, ["version"])
+
+    assert result.exit_code == 0, result.output
+    assert __version__ in result.output
+    assert "python" in result.output
+
+
+def test_doctor_json_reports_every_check(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["doctor", "--json"], env=_env(tmp_path))
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["ok"] is True
+    assert {check["name"] for check in payload["checks"]} == {
+        "python",
+        "config",
+        "database",
+        "data-root",
+        "keys",
+        "shm",
+    }
+
+
+def test_doctor_is_green_on_a_fresh_checkout(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["doctor"], env=_env(tmp_path))
+
+    assert result.exit_code == 0, result.output
+    assert "skipped" in result.output
+
+
+def test_doctor_strict_turns_skipped_into_failure(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["doctor", "--strict"], env=_env(tmp_path))
+
+    assert result.exit_code == 1, result.output
+
+
+def test_doctor_strict_stays_red_until_the_database_is_configured(tmp_path: Path) -> None:
+    keys = tmp_path / "keys"
+    keys.mkdir()
+
+    result = runner.invoke(app, ["doctor", "--strict"], env=_env(tmp_path, key_dir=str(keys)))
+
+    assert result.exit_code == 1, result.output
+    assert "SLICKFORGE_DATABASE_URL not set" in result.output
+
+
+def test_doctor_strict_passes_once_everything_is_provisioned(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keys = tmp_path / "keys"
+    keys.mkdir()
+    monkeypatch.setattr(doctor, "check_database", lambda _settings: Check("database", Status.OK, "stub"))
+
+    result = runner.invoke(app, ["doctor", "--strict"], env=_env(tmp_path, key_dir=str(keys)))
+
+    assert result.exit_code == 0, result.output
+
+
+def test_doctor_json_survives_invalid_config(tmp_path: Path) -> None:
+    env = {**_env(tmp_path), "SLICKFORGE_ENVIRONMENT": "production"}
+
+    result = runner.invoke(app, ["doctor", "--json"], env=env)
+
+    assert result.exit_code == 1, result.output
+    payload = json.loads(result.stdout)
+    assert payload["ok"] is False
+    assert {"name": "config", "status": "fail"}.items() <= payload["checks"][-1].items()
+
+
+def test_doctor_fails_when_data_root_is_a_file(tmp_path: Path) -> None:
+    not_a_dir = tmp_path / "data"
+    not_a_dir.write_text("nope", encoding="utf-8")
+
+    result = runner.invoke(app, ["doctor"], env=_env(not_a_dir))
+
+    assert result.exit_code == 1, result.output
+    assert "not a directory" in result.output

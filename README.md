@@ -46,6 +46,23 @@ The v1 docs are kept in [docs/legacy/](docs/legacy/). The brand docs are [BRAND_
 - slick-sim: exchange simulator, used as the paper/shadow venue
 - slick-queue-py: shared-memory queues between Python and C++
 
+## Development
+
+Requires Python 3.12 and [uv](https://docs.astral.sh/uv/). `uv` fetches the interpreter.
+
+```bash
+uv sync                        # base + dev tools
+uv run slickforge version
+uv run slickforge doctor       # config, Postgres, data root, keys, shm names
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run pytest
+```
+
+Heavy extras stay opt-in so a hub deploy never pulls torch: `uv sync --extra sim`, `--extra rl`,
+`--extra agents`, `--extra hub`. `doctor` reports `skipped` for anything not provisioned yet; add
+`--strict` in production so an unconfigured database is a failure rather than a fresh start.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

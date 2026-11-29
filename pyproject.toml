@@ -1,0 +1,122 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "slickforge"
+version = "0.1.0.dev0"
+description = "Multi-agent quantitative trading framework: LLM research desks, an RL portfolio agent, and a deterministic risk-gated execution path."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "Slick Quant LLC" }]
+keywords = ["trading", "quant", "multi-agent", "reinforcement-learning"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Programming Language :: Python :: 3.12",
+  "Typing :: Typed",
+]
+
+dependencies = [
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "psycopg[binary]>=3.2",
+  "typer>=0.15",
+]
+
+[project.optional-dependencies]
+# Market data, simulation and RL need these; a hub deploy must not pull torch.
+sim = ["duckdb>=1.1", "numba>=0.61", "numpy>=1.26", "polars>=1.12", "pyarrow>=18"]
+rl = ["gymnasium>=1.0", "stable-baselines3>=2.3", "torch>=2.5"]
+agents = ["anthropic>=0.40", "langgraph>=0.2", "openai>=1.55"]
+hub = ["fastapi>=0.115", "mcp>=1.0", "stripe>=11", "uvicorn[standard]>=0.32"]
+
+[project.scripts]
+slickforge = "slickforge.core.cli:main"
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.118",
+  "mypy>=1.13",
+  "pre-commit>=4.0",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["slickforge"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["build", "dist", "var", "web/hub/node_modules"]
+
+[tool.ruff.lint]
+select = ["B", "C4", "DTZ", "E", "F", "I", "PERF", "PT", "RUF", "SIM", "TID", "UP", "W"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PT011"]
+# The only module allowed to read the wall clock; see docs/IMPLEMENTATION_PLAN.md WP0.4.
+"slickforge/core/clock.py" = ["DTZ", "TID251"]
+
+# Wall-clock reads go through the injected Clock so sims and replays can step time.
+# TID251 resolves aliases (`from time import time as now`). Method reads such as
+# `loop.time()` are out of its reach and get reviewed by hand.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.date.today".msg = "wall-clock read; inject core.clock.Clock"
+"datetime.datetime.now".msg = "wall-clock read; inject core.clock.Clock"
+"datetime.datetime.today".msg = "wall-clock read; inject core.clock.Clock"
+"datetime.datetime.utcnow".msg = "wall-clock read; inject core.clock.Clock"
+"time.asctime".msg = "wall-clock read; inject core.clock.Clock"
+"time.clock_gettime".msg = "wall-clock read; inject core.clock.Clock"
+"time.clock_gettime_ns".msg = "wall-clock read; inject core.clock.Clock"
+"time.ctime".msg = "wall-clock read; inject core.clock.Clock"
+"time.gmtime".msg = "wall-clock read; inject core.clock.Clock"
+"time.localtime".msg = "wall-clock read; inject core.clock.Clock"
+"time.monotonic".msg = "wall-clock read; inject core.clock.Clock"
+"time.monotonic_ns".msg = "wall-clock read; inject core.clock.Clock"
+"time.perf_counter".msg = "wall-clock read; inject core.clock.Clock"
+"time.perf_counter_ns".msg = "wall-clock read; inject core.clock.Clock"
+"time.strftime".msg = "wall-clock read; inject core.clock.Clock"
+"time.time".msg = "wall-clock read; inject core.clock.Clock"
+"time.time_ns".msg = "wall-clock read; inject core.clock.Clock"
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.12"
+files = ["slickforge", "tools", "tests"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+# `strict` is global-only: inside an override it turns strict on for every module. These
+# are its per-module flags; warn_redundant_casts and warn_unused_ignores are set above.
+[[tool.mypy.overrides]]
+module = ["slickforge.core", "slickforge.core.*"]
+check_untyped_defs = true
+disallow_any_generics = true
+disallow_incomplete_defs = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_decorators = true
+disallow_untyped_defs = true
+extra_checks = true
+no_implicit_reexport = true
+strict_equality = true
+warn_return_any = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "integration: needs an external service (Postgres, slick-trader host, vendor API)",
+]

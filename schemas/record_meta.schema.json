@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "description": "Provenance, inside the signed body.",
+  "properties": {
+    "data_snapshot_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Data Snapshot Id"
+    },
+    "model_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Model Ids",
+      "type": "array"
+    },
+    "prompt_hash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prompt Hash"
+    },
+    "signer_key_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signer Key Id"
+    },
+    "skill_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Skill Hashes",
+      "type": "object"
+    }
+  },
+  "title": "RecordMeta",
+  "type": "object"
+}

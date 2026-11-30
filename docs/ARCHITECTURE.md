@@ -1,6 +1,6 @@
 # SlickForge Architecture (v2)
 
-SlickForge is a team of AI research agents, risk managers and an RL portfolio agent that trades stocks, ETFs, futures, options, FX and crypto. The research agents also publish ideas and signals that customers can rent.
+SlickForge is a team of AI research agents, risk managers and an RL portfolio agent that trades stocks, ETFs, FX and crypto, with futures and options to follow. The research agents also publish ideas and signals that customers can rent.
 
 This doc is the map. The details live in the linked docs. [DESIGN_REVIEW.md](DESIGN_REVIEW.md) explains why v1 was replaced and what we took from other projects.
 
@@ -127,10 +127,10 @@ Intraday triggers (k-sigma moves, news, thesis red lines, risk breaches) run the
 **DecisionRecord** wraps every artifact:
 
 - `seq`, `kind`, `as_of`, `written_at`
-- `payload_hash`, `prev_hash`, `signer_key_id`, `signature` (Ed25519)
-- `model_ids`, `prompt_hash`, `data_snapshot_id`
+- `meta`: `model_ids`, `prompt_hash`, `skill_hashes`, `data_snapshot_id`, `signer_key_id`
+- `body_hash`, `prev_hash`, `signature` (Ed25519), the derived fields
 
-The internal chain makes tampering evident to us and to auditors. On its own it proves nothing to customers: they get a separately signed public chain with independent timestamps (see [SIGNAL_PRODUCT.md](SIGNAL_PRODUCT.md#track-record)). The writer verifies the chain tail before every append and refuses to extend a broken chain. The same signing setup as slick-premium-license (owner key, key ids, rotation) works here.
+The hash covers the whole body. The internal chain makes tampering evident to us and to auditors, though on its own it proves nothing to customers: they get a separately signed public chain with independent timestamps (see [SIGNAL_PRODUCT.md](SIGNAL_PRODUCT.md#track-record)). The writer verifies the chain tail before every append and refuses to extend a broken chain. Signing uses the owner-key setup from slick-premium-license, with key ids and rotation.
 
 ## Package layout
 

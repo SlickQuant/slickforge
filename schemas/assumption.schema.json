@@ -1,0 +1,48 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "last_checked": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Checked"
+    },
+    "statement": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "status": {
+      "default": "holds",
+      "enum": [
+        "holds",
+        "weakening",
+        "damaged",
+        "broken"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "statement"
+  ],
+  "title": "Assumption",
+  "type": "object"
+}

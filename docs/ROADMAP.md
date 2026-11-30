@@ -101,7 +101,7 @@ Signals go to the ledger and paper books only. This is where the forward record 
 
 ## KPIs
 
-We track the process, not targets like "Sharpe > 2". Return targets don't tell you whether the system is sound.
+We track the process, not targets like "Sharpe > 2", because a return target doesn't tell you whether the system is sound.
 
 | Area | KPI |
 |---|---|

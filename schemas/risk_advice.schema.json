@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "HedgeProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "instrument": {
+          "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+          "title": "Instrument",
+          "type": "string"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "option",
+                "future",
+                "etf",
+                "cash",
+                "fx"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "notional": {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "title": "Notional",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ],
+          "title": "Side",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instrument",
+        "side",
+        "notional",
+        "rationale"
+      ],
+      "title": "HedgeProposal",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "hedges": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/HedgeProposal"
+      },
+      "title": "Hedges",
+      "type": "array"
+    },
+    "model_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Model Ids",
+      "type": "array"
+    },
+    "rationale": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "scale": {
+      "additionalProperties": {
+        "exclusiveMinimum": 0,
+        "maximum": 1,
+        "type": "number"
+      },
+      "title": "Scale",
+      "type": "object"
+    },
+    "veto": {
+      "default": [],
+      "items": {
+        "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+        "type": "string"
+      },
+      "title": "Veto",
+      "type": "array"
+    }
+  },
+  "required": [
+    "as_of",
+    "rationale"
+  ],
+  "title": "RiskAdvice",
+  "type": "object"
+}

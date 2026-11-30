@@ -1,0 +1,88 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "broker_id": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Broker Id",
+      "type": "string"
+    },
+    "exec_style": {
+      "default": "TWAP",
+      "enum": [
+        "TWAP",
+        "LIMIT_CHASE",
+        "POV",
+        "CLOSE_AUCTION",
+        "ROLL"
+      ],
+      "title": "Exec Style",
+      "type": "string"
+    },
+    "hedge_group": {
+      "default": 0,
+      "maximum": 4294967295,
+      "minimum": 0,
+      "title": "Hedge Group",
+      "type": "integer"
+    },
+    "instrument": {
+      "maxLength": 31,
+      "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+      "title": "Instrument",
+      "type": "string"
+    },
+    "limit_band_bp": {
+      "default": 50,
+      "maximum": 5000,
+      "minimum": 1,
+      "title": "Limit Band Bp",
+      "type": "integer"
+    },
+    "max_leg_imbalance_bp": {
+      "anyOf": [
+        {
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Leg Imbalance Bp"
+    },
+    "max_participation_bp": {
+      "default": 100,
+      "maximum": 10000,
+      "minimum": 1,
+      "title": "Max Participation Bp",
+      "type": "integer"
+    },
+    "target_qty": {
+      "pattern": "^-?\\d+(\\.\\d+)?$",
+      "title": "Target Qty",
+      "type": "string"
+    },
+    "window_end": {
+      "format": "date-time",
+      "title": "Window End",
+      "type": "string"
+    },
+    "window_start": {
+      "format": "date-time",
+      "title": "Window Start",
+      "type": "string"
+    }
+  },
+  "required": [
+    "instrument",
+    "broker_id",
+    "target_qty",
+    "window_start",
+    "window_end"
+  ],
+  "title": "TargetEntry",
+  "type": "object"
+}

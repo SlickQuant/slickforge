@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "description": "Evidence that deterministic L2 ran on this exact target.",
+  "properties": {
+    "checked": {
+      "title": "Checked",
+      "type": "boolean"
+    },
+    "report_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Report Hash",
+      "type": "string"
+    },
+    "signature": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signature"
+    },
+    "signed_by": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signed By"
+    }
+  },
+  "required": [
+    "checked",
+    "report_hash"
+  ],
+  "title": "L2Clearance",
+  "type": "object"
+}

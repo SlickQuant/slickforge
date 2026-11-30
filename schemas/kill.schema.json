@@ -1,0 +1,48 @@
+{
+  "additionalProperties": false,
+  "description": "One tripped kill switch. Re-arming it takes a human (docs/RISK.md#kill-switch).",
+  "properties": {
+    "reason": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "scope": {
+      "enum": [
+        "global",
+        "account",
+        "sleeve"
+      ],
+      "title": "Scope",
+      "type": "string"
+    },
+    "since": {
+      "format": "date-time",
+      "title": "Since",
+      "type": "string"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "maxLength": 31,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target"
+    }
+  },
+  "required": [
+    "scope",
+    "reason",
+    "since"
+  ],
+  "title": "Kill",
+  "type": "object"
+}

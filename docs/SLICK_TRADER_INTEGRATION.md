@@ -50,14 +50,15 @@ struct TargetCommit { ForgeHeader h; uint64_t target_id; uint32_t n_entries; uin
 
 - **`generation` orders targets.** It's strictly increasing per sleeve and account. The bridge fsyncs the last accepted generation to its journal before it Acks. A target at or below that generation is Nacked `STALE_GENERATION`, so a delayed or replayed old target can never move the book back toward an obsolete position, even after a restart.
 - **`target_id` identifies the message.** A repeat of the last accepted generation with the same `target_id` is acked again, with no trading.
+- Both ids stay within 2^53 - 1, so they're exact in the signed JSON as well as in the uint64.
 - `l2_checked` must be 1, or the bridge Nacks the target.
 - A target past `valid_until_ns` is Nacked and nothing trades.
-- **Targets are absolute positions, not deltas.** A duplicate can't double a trade. On its own, though, that doesn't stop an old target from winning. That's what `generation` is for.
+- **Targets are absolute positions, not deltas.** A duplicate can't double a trade. Absolutes still let an old target win after a restart; `generation` closes that.
 
 **Other commands:**
 
 - `CancelSleeve{sleeve}` cancels all open child orders for that sleeve.
-- `Kill{scope, reason}` trips the kill switch through the control queue. It works even if the Python side is otherwise broken.
+- `Kill{scope, target, reason}` trips the kill switch through the control queue. `target` names the sleeve or account; it is empty for a global kill. The kill path still works when the Python side is otherwise broken.
 
 **Events back to Python:**
 

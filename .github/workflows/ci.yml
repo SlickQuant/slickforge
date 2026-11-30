@@ -23,6 +23,7 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run python tools/check_generated.py
+      - run: uv run slickforge schemas export --check
 
   test-linux:
     runs-on: ubuntu-latest

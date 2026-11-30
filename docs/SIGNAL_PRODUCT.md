@@ -143,14 +143,19 @@ Telegram, Discord and email, with a short summary and a link to the card.
 {
   "record_id": "sig_01J...", "product": "crypto_daily@3", "published_at": "2026-12-01T21:15:04Z",
   "instrument": "CRP:COINBASE:BTC-USD", "direction": "long", "score": 0.42,
-  "horizon_sessions": 10, "invalidation": "a daily close more than 6% below the entry close",
+  "horizon_sessions": 10, "entry": "next_close", "benchmark": null,
+  "predicted_event": "excess_return_positive", "scoring_contract": "settle-v1",
+  "invalidation": "a daily close more than 6% below the entry close",
   "confidence": 0.58, "risk_label": "high",
   "summary": "Funding has reset and spot demand is leading, so we lean long for about two weeks.",
   "idea_url": "https://hub.slickforge.ai/ideas/idea_01J...",
-  "public_seq": 18342, "public_prev_hash": "sha256:...", "internal_commitment": "sha256:...",
-  "timestamp_token": "rfc3161:...", "signature": "ed25519:...", "disclaimer_id": "retail-v2"
+  "public_seq": 18342, "public_prev_hash": "<sha256 hex>", "internal_commitment": "<sha256 hex>",
+  "signer_key_id": "pub-2026-11", "signature": "ed25519:...", "batch_proof": ["<sha256 hex>"],
+  "timestamp_token": "rfc3161:...", "disclaimer_id": "retail-v2"
 }
 ```
+
+The settlement terms are in the payload, so a customer can settle any call from public prices. `signature`, `batch_proof` and `timestamp_token` are added after the body is signed; the publication key covers everything else (`core/schemas/public.py`).
 
 The payload carries no prices. `ref_price`, `stop` and `target` are added only for a venue whose license covers display to customers (see [Data licensing](#data-licensing)). Invalidation and targets are stated as percentages from the entry.
 

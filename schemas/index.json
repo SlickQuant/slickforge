@@ -1,0 +1,90 @@
+{
+  "generated_by": "slickforge schemas export",
+  "models": {
+    "Assumption": {
+      "file": "assumption.schema.json",
+      "sha256": "efbe709743b92fffd365b5641aa273e1ce38e12b9c5862c125daa0a9f143e599"
+    },
+    "ContinuousFuture": {
+      "file": "continuous_future.schema.json",
+      "sha256": "d7d95bdde58fadc0b4994e046eb4aa9225edf5756b62e25c39bfe8f100ecc6f3"
+    },
+    "DecisionRecord": {
+      "file": "decision_record.schema.json",
+      "sha256": "c2a424c07b1f359b6c06d80b34752a2026ad6294b95a6b06783206e8907a0c7f"
+    },
+    "EvidenceRef": {
+      "file": "evidence_ref.schema.json",
+      "sha256": "c0edb6f607bc92a28926c4350602bdc0ea35ec6f2cf252264c77382de6d95589"
+    },
+    "ExecutionReport": {
+      "file": "execution_report.schema.json",
+      "sha256": "81df4b741b0ca3e60a59cc957a57df60bdb07dba4e51ed66f8cf2e9e7e0cd364"
+    },
+    "HedgeProposal": {
+      "file": "hedge_proposal.schema.json",
+      "sha256": "a4a46671d26966c9462e13c926715b2514b06f4600466f71a06d88da28c65bf9"
+    },
+    "Idea": {
+      "file": "idea.schema.json",
+      "sha256": "28c67bddb2ac328d4028804fec87fabedfed3b31fb5407094a74a20350d136dd"
+    },
+    "Instrument": {
+      "file": "instrument.schema.json",
+      "sha256": "16cea130b14d7c2c801031fdbed161f7fc0524cb708622f45a377cebecf43849"
+    },
+    "Kill": {
+      "file": "kill.schema.json",
+      "sha256": "95cd9a74a30612e6c6fbc7e7e8952979d85c3df99b805f2f2aa53b649db92ef7"
+    },
+    "L2Clearance": {
+      "file": "l2_clearance.schema.json",
+      "sha256": "14311949fe7bad19252aab82dfdcc8407110bafee71d9c89f02eb2ef3c6aea54"
+    },
+    "Position": {
+      "file": "position.schema.json",
+      "sha256": "72088a2038c58e73094f631f9671a239401c2b4c2e7afd705af3d966eac26ebc"
+    },
+    "PositionSnapshot": {
+      "file": "position_snapshot.schema.json",
+      "sha256": "1afa87458a55c1e42ff06fb6acb56efadda637a52da150ee828b84a67adffe15"
+    },
+    "PublicRecord": {
+      "file": "public_record.schema.json",
+      "sha256": "67001d301a0f0c0b1df47660e97af1da4a78a02e83f60b39d846b8a6dbad296d"
+    },
+    "PublicSignal": {
+      "file": "public_signal.schema.json",
+      "sha256": "f8775ad1759325beee07c062de2125688c6d3babce60372686272637c9a76818"
+    },
+    "RecordMeta": {
+      "file": "record_meta.schema.json",
+      "sha256": "856890d2cb87ca2667edf9c528a0c206e3722f743c2bad945c26e166cc9aea8e"
+    },
+    "RedLine": {
+      "file": "red_line.schema.json",
+      "sha256": "f8b26a4398f3e4b6a5db8897891549239958ff9f2ddc462002ae0d0a7848d628"
+    },
+    "RiskAdvice": {
+      "file": "risk_advice.schema.json",
+      "sha256": "bf5cba102021867153a704e8a6a36aacf3b62787cd856ac7477bca142444f02b"
+    },
+    "RiskState": {
+      "file": "risk_state.schema.json",
+      "sha256": "623937c575412dff037315732644175d3f633b6ba298bbad565a1279ce423b5a"
+    },
+    "Signal": {
+      "file": "signal.schema.json",
+      "sha256": "739b0a7bb940c5e2e056a5d7b07db14c4669c855410640b02d12c3437d5d832e"
+    },
+    "TargetEntry": {
+      "file": "target_entry.schema.json",
+      "sha256": "66fca090a004353b196c03e768a7ba4e6ed781920140610fe686002923927688"
+    },
+    "TargetPortfolio": {
+      "file": "target_portfolio.schema.json",
+      "sha256": "026b70fd18f834d3a2b4349ed4342f3345fc2305fc6d6dadff2b9e4a6ead76e0"
+    }
+  },
+  "version": 1
+}

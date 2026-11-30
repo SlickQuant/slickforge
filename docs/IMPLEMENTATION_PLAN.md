@@ -50,7 +50,7 @@ There are three Ed25519 roles:
 - The **publication key** is online and signs public records. It's separate, so customers never need to trust the internal key.
 - The **owner key** is offline and signs limits, approvals and kill-switch re-arms.
 
-They have separate key ids, and both support rotation the way slick-premium-license does.
+They have separate key ids, and each supports rotation the way slick-premium-license does.
 
 **Third-party code**
 
@@ -158,11 +158,11 @@ flowchart LR
   - `instrument.py`: Instrument, ContinuousFuture
   - `artifacts.py`: Idea, Signal, Assumption, RedLine, EvidenceRef
   - `portfolio.py`: TargetPortfolio, TargetEntry
-  - `execution.py`: ExecutionReport, PositionSnapshot, RiskState
+  - `execution.py`: ExecutionReport, PositionSnapshot, RiskState, Kill (one per tripped scope and target)
   - `ledger.py`: DecisionRecord
   - `risk.py`: RiskAdvice
   - `public.py`: PublicSignal, PublicRecord
-- `core/fixed.py`: `to_fixed(Decimal) -> int` and `from_fixed(int) -> Decimal` at scale 1e8, plus a rounding policy (half-even). Floats are refused.
+- `core/fixed.py`: `to_fixed(Decimal) -> int` and `from_fixed(int) -> Decimal` at scale 1e8. Rounding is half-even, or refused outright in exact mode. Floats are refused.
 - `schemas/` JSON export via `slickforge schemas export`.
 
 **Tests**
@@ -175,16 +175,20 @@ flowchart LR
 
 **Table.** `decision_records` (Alembic):
 
-- `seq bigint` primary key, `kind`, `as_of`, `written_at`, `payload jsonb`
-- `payload_hash`, `prev_hash`, `signer_key_id`, `signature`
-- `model_ids`, `prompt_hash`, `data_snapshot_id`
+- `seq bigint` primary key
+- `body bytea`: the exact bytes that were hashed and signed. `jsonb` can't hold them, because it reorders keys and rewrites numbers.
+- `body_hash`, `prev_hash`, `signature`
+- `kind`, `as_of`, `written_at`, `payload jsonb`, `meta jsonb`, `model_ids`, `prompt_hash`, `data_snapshot_id`, `signer_key_id`: copies of `body` fields, for queries only. Verification trusts none of them, and reports a copy that disagrees with `body`.
 
 A trigger rejects UPDATE and DELETE.
 
 **Hashing and signing.**
 
-- Payloads are hashed as canonical JSON (RFC 8785), with SHA-256 chained over `prev_hash || payload_hash`.
-- The signature (Ed25519, `cryptography`) covers `seq || kind || as_of || payload_hash || prev_hash`.
+- The hash covers `DecisionRecord.unsigned_body()`: seq, kind, as_of, written_at, meta and payload. Provenance is signed along with the decision. Canonical JSON (RFC 8785), SHA-256, chained over `prev_hash || body_hash`.
+- The signature (Ed25519, `cryptography`) covers `body_hash || prev_hash`.
+- `body` is built once, when the record is written. Verification hashes the stored bytes and never rebuilds them through the pydantic models. A reloaded record gains any field added to its schema since, so a rebuilt body would hash differently and make an honest old record look forged.
+- A schema that gets stricter may refuse an old payload. That's a read error, not a broken chain.
+- Integers in a body stay within 2^53 - 1, because RFC 8785 numbers are doubles.
 
 **Writer** (`core/ledger/writer.py`). A single async task owns the chain head. Producers send it records through an `asyncio.Queue`, so there's no locking and no race on `prev_hash`.
 
@@ -200,7 +204,7 @@ A trigger rejects UPDATE and DELETE.
 **Public chain** (`core/ledger/public.py`):
 
 - A second table, `public_records`. Each row holds:
-  - `public_seq` and the public payload,
+  - `public_seq` and the signed body bytes. The hub serves these bytes, not a re-serialized model,
   - `public_prev_hash`,
   - `internal_commitment = H(internal_record_hash || salt)`,
   - the publication-key signature,
@@ -213,6 +217,8 @@ A trigger rejects UPDATE and DELETE.
 
 - Changing one payload byte makes verify fail.
 - Reordering records makes verify fail.
+- Adding an optional field to an artifact leaves records written before it verifiable, on both chains.
+- A query column that disagrees with `body` is reported.
 - Records signed with a rotated key still verify while that key is trusted.
 - 10k records written concurrently from 8 producers come out with a gapless seq.
 - A public record verifies from the public chain alone, without the internal ledger.
@@ -433,7 +439,7 @@ Lives in `slick-trader/strategies/forge_bridge/`, as an in-tree reference plugin
 
 - Begin, Entries, Commit, with a count and checksum check.
 - A persisted generation per sleeve and account. A target at or below the last accepted generation is Nacked `STALE_GENERATION`. The generation is fsynced to the bridge journal before the Ack.
-- Nack when `l2_checked` is 0, when the target has expired, on an unknown instrument, or on a layout mismatch.
+- Nack when the target carries no L2 clearance, when its signature doesn't verify, when the target has expired, on an unknown instrument, or on a layout mismatch.
 
 **Parent manager.** Per sleeve and instrument, it diffs the target against PositionTracker and creates or replaces the parent order.
 
@@ -504,7 +510,7 @@ Only then does it accept targets.
 - A heartbeat task, and an event reader task that writes ExecReports to the ledger.
 - A RiskState cache with a staleness flag. `send_target` refuses to send if the state is stale.
 
-`bridge/reconcile.py` compares ledger positions against PositionSnapshot every 5s and against the broker at the close. A persistent mismatch sends `Kill(scope=sleeve)`.
+`bridge/reconcile.py` compares ledger positions against PositionSnapshot every 5s and against the broker at the close. A persistent mismatch sends `Kill(scope=sleeve, target=<sleeve>)`.
 
 **Integration test.** A tiny C++ host (`forge_bridge_host`) runs the plugin with a fake broker. pytest starts it and drives targets end to end on Windows and Linux CI.
 
@@ -769,7 +775,7 @@ Stripe subscriptions per product, with entitlement sync through Stripe webhooks.
 
 ## P5 (scoped later)
 
-T2 tenant workers and metering, the options desk (chains, IV surface, Greeks, full-reval stress), RL v2 with LLM features, the customer-side executor, Hyperliquid order entry, and Alpaca. Each gets its own WP breakdown when P4 exits.
+T2 tenant workers and metering, the options desk (chains, IV surface, Greeks, full-reval stress), RL v2 with LLM features, the customer-side executor, and Hyperliquid order entry. Each gets its own WP breakdown when P4 exits.
 
 ## Performance budgets
 

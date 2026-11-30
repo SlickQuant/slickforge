@@ -1,0 +1,105 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "broker_id": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Broker Id",
+      "type": "string"
+    },
+    "client_order_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Client Order Id",
+      "type": "string"
+    },
+    "fee": {
+      "default": "0",
+      "pattern": "^-?\\d+(\\.\\d+)?$",
+      "title": "Fee",
+      "type": "string"
+    },
+    "fill_price": {
+      "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+      "title": "Fill Price",
+      "type": "string"
+    },
+    "fill_qty": {
+      "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+      "title": "Fill Qty",
+      "type": "string"
+    },
+    "instrument": {
+      "maxLength": 31,
+      "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+      "title": "Instrument",
+      "type": "string"
+    },
+    "journal_seq": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Journal Seq"
+    },
+    "remaining_qty": {
+      "anyOf": [
+        {
+          "pattern": "^\\d+(\\.\\d+)?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Remaining Qty"
+    },
+    "side": {
+      "enum": [
+        "buy",
+        "sell"
+      ],
+      "title": "Side",
+      "type": "string"
+    },
+    "sleeve": {
+      "maxLength": 31,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Sleeve",
+      "type": "string"
+    },
+    "target_id": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Target Id",
+      "type": "integer"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    }
+  },
+  "required": [
+    "target_id",
+    "sleeve",
+    "instrument",
+    "client_order_id",
+    "broker_id",
+    "side",
+    "fill_qty",
+    "fill_price",
+    "ts"
+  ],
+  "title": "ExecutionReport",
+  "type": "object"
+}

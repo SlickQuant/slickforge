@@ -1,0 +1,235 @@
+{
+  "$defs": {
+    "L2Clearance": {
+      "additionalProperties": false,
+      "description": "Evidence that deterministic L2 ran on this exact target.",
+      "properties": {
+        "checked": {
+          "title": "Checked",
+          "type": "boolean"
+        },
+        "report_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Report Hash",
+          "type": "string"
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signature"
+        },
+        "signed_by": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signed By"
+        }
+      },
+      "required": [
+        "checked",
+        "report_hash"
+      ],
+      "title": "L2Clearance",
+      "type": "object"
+    },
+    "TargetEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "broker_id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Broker Id",
+          "type": "string"
+        },
+        "exec_style": {
+          "default": "TWAP",
+          "enum": [
+            "TWAP",
+            "LIMIT_CHASE",
+            "POV",
+            "CLOSE_AUCTION",
+            "ROLL"
+          ],
+          "title": "Exec Style",
+          "type": "string"
+        },
+        "hedge_group": {
+          "default": 0,
+          "maximum": 4294967295,
+          "minimum": 0,
+          "title": "Hedge Group",
+          "type": "integer"
+        },
+        "instrument": {
+          "maxLength": 31,
+          "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+          "title": "Instrument",
+          "type": "string"
+        },
+        "limit_band_bp": {
+          "default": 50,
+          "maximum": 5000,
+          "minimum": 1,
+          "title": "Limit Band Bp",
+          "type": "integer"
+        },
+        "max_leg_imbalance_bp": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Leg Imbalance Bp"
+        },
+        "max_participation_bp": {
+          "default": 100,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Max Participation Bp",
+          "type": "integer"
+        },
+        "target_qty": {
+          "pattern": "^-?\\d+(\\.\\d+)?$",
+          "title": "Target Qty",
+          "type": "string"
+        },
+        "window_end": {
+          "format": "date-time",
+          "title": "Window End",
+          "type": "string"
+        },
+        "window_start": {
+          "format": "date-time",
+          "title": "Window Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instrument",
+        "broker_id",
+        "target_qty",
+        "window_start",
+        "window_end"
+      ],
+      "title": "TargetEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "account": {
+      "maxLength": 15,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Account",
+      "type": "string"
+    },
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "data_snapshot_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Data Snapshot Id"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/TargetEntry"
+      },
+      "minItems": 1,
+      "title": "Entries",
+      "type": "array"
+    },
+    "generation": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Generation",
+      "type": "integer"
+    },
+    "l2": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/L2Clearance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "sleeve": {
+      "maxLength": 31,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Sleeve",
+      "type": "string"
+    },
+    "target_id": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Target Id",
+      "type": "integer"
+    },
+    "valid_until": {
+      "format": "date-time",
+      "title": "Valid Until",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sleeve",
+    "account",
+    "generation",
+    "target_id",
+    "as_of",
+    "valid_until",
+    "entries"
+  ],
+  "title": "TargetPortfolio",
+  "type": "object"
+}

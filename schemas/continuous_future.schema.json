@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "description": "A synthetic series for features and research only; orders name a real contract.",
+  "properties": {
+    "adjustment": {
+      "enum": [
+        "back_ratio",
+        "back_diff",
+        "none"
+      ],
+      "title": "Adjustment",
+      "type": "string"
+    },
+    "roll_days": {
+      "default": 0,
+      "maximum": 60,
+      "minimum": 0,
+      "title": "Roll Days",
+      "type": "integer"
+    },
+    "roll_rule": {
+      "enum": [
+        "open_interest",
+        "days_before_first_notice",
+        "days_before_last_trade"
+      ],
+      "title": "Roll Rule",
+      "type": "string"
+    },
+    "root": {
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Root",
+      "type": "string"
+    },
+    "venue": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Venue",
+      "type": "string"
+    }
+  },
+  "required": [
+    "root",
+    "venue",
+    "roll_rule",
+    "adjustment"
+  ],
+  "title": "ContinuousFuture",
+  "type": "object"
+}

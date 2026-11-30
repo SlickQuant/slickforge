@@ -1,0 +1,165 @@
+{
+  "additionalProperties": false,
+  "description": "A scored, dated claim about one instrument, settled under ``scoring_contract``.\n\n``entry``, ``benchmark``, ``predicted_event`` and ``scoring_contract`` have no defaults:\nsettlement depends on each, so a producer states them, and ``benchmark=None``\n(absolute return) has to be written out.",
+  "properties": {
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "benchmark": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Benchmark"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confidence"
+    },
+    "direction": {
+      "enum": [
+        "long",
+        "short",
+        "abstain"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "entry": {
+      "enum": [
+        "next_close",
+        "next_open"
+      ],
+      "title": "Entry",
+      "type": "string"
+    },
+    "expires": {
+      "format": "date-time",
+      "title": "Expires",
+      "type": "string"
+    },
+    "horizon_sessions": {
+      "maximum": 5000,
+      "minimum": 1,
+      "title": "Horizon Sessions",
+      "type": "integer"
+    },
+    "id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "idea_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Idea Id"
+    },
+    "identity": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Identity",
+      "type": "string"
+    },
+    "instrument": {
+      "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+      "title": "Instrument",
+      "type": "string"
+    },
+    "predicted_event": {
+      "const": "excess_return_positive",
+      "title": "Predicted Event",
+      "type": "string"
+    },
+    "ref_price": {
+      "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+      "title": "Ref Price",
+      "type": "string"
+    },
+    "score": {
+      "maximum": 1.0,
+      "minimum": -1.0,
+      "title": "Score",
+      "type": "number"
+    },
+    "scoring_contract": {
+      "pattern": "^settle-[a-z0-9][a-z0-9._-]*$",
+      "title": "Scoring Contract",
+      "type": "string"
+    },
+    "source": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stop"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "identity",
+    "as_of",
+    "expires",
+    "instrument",
+    "score",
+    "direction",
+    "horizon_sessions",
+    "entry",
+    "benchmark",
+    "predicted_event",
+    "scoring_contract",
+    "ref_price"
+  ],
+  "title": "Signal",
+  "type": "object"
+}

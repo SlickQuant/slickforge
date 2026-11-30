@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "description": "A condition with an action committed before the condition exists.",
+  "properties": {
+    "action": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Action",
+      "type": "string"
+    },
+    "condition": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Condition",
+      "type": "string"
+    },
+    "status": {
+      "default": "armed",
+      "enum": [
+        "armed",
+        "triggered",
+        "cleared"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "triggered_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Triggered At"
+    }
+  },
+  "required": [
+    "condition",
+    "action"
+  ],
+  "title": "RedLine",
+  "type": "object"
+}

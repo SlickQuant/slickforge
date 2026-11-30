@@ -237,7 +237,7 @@ The scoring contract is fixed before any record is collected, because the calibr
 
 **What confidence means.** `confidence` is the probability of `predicted_event`. In `settle-v1` there's one event, `excess_return_positive`: the settled return above is greater than zero. Hitting a target or a stop isn't the event, so Brier scores and calibration maps stay comparable across agents.
 
-**Abstains.** An abstain has no confidence. It's left out of Brier, log loss and calibration. It's counted in the abstain rate and coverage, and held flat in paper P&L.
+**Abstains.** An abstain has no confidence and a score of 0. It's left out of Brier, log loss and calibration. It's counted in the abstain rate and coverage, and held flat in paper P&L.
 
 **Identity.** Scores and calibration maps belong to a scoring identity: agent version, model ids, and prompt and skill hashes. A new identity starts its own series. It can borrow its parent's calibration map only through shrinkage, and the confidence cap below applies to it from the start.
 

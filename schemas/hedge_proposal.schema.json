@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "instrument": {
+      "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+      "title": "Instrument",
+      "type": "string"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "option",
+            "future",
+            "etf",
+            "cash",
+            "fx"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Kind"
+    },
+    "notional": {
+      "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+      "title": "Notional",
+      "type": "string"
+    },
+    "rationale": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "side": {
+      "enum": [
+        "buy",
+        "sell"
+      ],
+      "title": "Side",
+      "type": "string"
+    }
+  },
+  "required": [
+    "instrument",
+    "side",
+    "notional",
+    "rationale"
+  ],
+  "title": "HedgeProposal",
+  "type": "object"
+}

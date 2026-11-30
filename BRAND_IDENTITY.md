@@ -276,7 +276,7 @@ Caption:            12px / 0.75rem / 500 weight
 "Where other platforms give you tools, SlickForge gives you a team of specialized AI agents working together 24/7."
 
 #### 3. **From Slick Quant LLC**
-"Built by the quantitative experts at Slick Quant LLC, SlickForge brings institutional-grade intelligence to algorithmic traders."
+"Built by Slick Quant LLC, SlickForge brings multi-agent research and a hard risk gate to algorithmic traders."
 
 #### 4. **Precision + Efficiency**
 "Every strategy is precision-forged through rigorous analysis, then executed with slick efficiency."
@@ -296,7 +296,7 @@ Caption:            12px / 0.75rem / 500 weight
 
 **Problem**: Traditional trading platforms are either too simple (lacking intelligence) or too complex (steep learning curve).
 
-**Solution**: SlickForge provides institutional-grade multi-agent intelligence that's both powerful and accessible.
+**Solution**: SlickForge splits the work between AI research agents and a risk gate that code enforces.
 
 **How It Works**: Specialized AI agents collaborate through proven workflows to analyze, research, and execute strategies.
 
@@ -347,7 +347,7 @@ The Anvil is where everything begins. Our core framework provides the foundation
 **Color**: Electric Cyan
 
 **Description**:
-Studio is your visual workspace for building, testing, and deploying strategies. Design agent workflows, configure parameters, and backtest—all through an intuitive interface.
+Studio is your visual workspace for building, testing, and deploying strategies. Design agent workflows, configure parameters, and backtest, all through one interface.
 
 **Features**:
 - Drag-and-drop strategy builder
@@ -442,7 +442,7 @@ Flow keeps your forge running with high-quality, real-time data. Integrate multi
 **Color**: Success Green
 
 **Description**:
-Shield watches over your trading operations with institutional-grade risk management. Real-time monitoring, position limits, and circuit breakers protect your capital.
+Shield watches over your trading operations: real-time monitoring, position limits and circuit breakers.
 
 **Features**:
 - Real-time risk monitoring
@@ -720,23 +720,23 @@ Slick Intelligence. Forged Returns.
 
 ### Elevator Pitch (30 seconds)
 
-"SlickForge is a multi-agent quantitative trading framework from Slick Quant LLC. Instead of building strategies alone, you get a team of specialized AI agents—for data analysis, research, risk management, and execution—working together 24/7. It's institutional-grade intelligence made accessible. We combine the smooth efficiency of modern AI with the precision of traditional quant methods to forge superior returns."
+"SlickForge is a multi-agent quantitative trading framework from Slick Quant LLC. Instead of building strategies alone, you get a team of specialized AI agents for data analysis, research, risk management and execution, working together 24/7. The agents write the research and the signals; code enforces the risk limits on every order."
 
 ### One-Liner
 
-"Multi-agent trading intelligence from Slick Quant LLC—where smooth operations meet precision craft."
+"Multi-agent trading intelligence from Slick Quant LLC, where smooth operations meet precision craft."
 
 ### For Developers
 
-"SlickForge gives you the building blocks for institutional-grade trading: multi-agent orchestration, RL engines, LLM integration, and proven workflows—all open-source."
+"SlickForge gives you the building blocks: multi-agent orchestration, RL engines, LLM integration and open-source code."
 
 ### For Traders
 
-"Stop coding everything from scratch. SlickForge provides specialized AI agents that collaborate to analyze markets, research opportunities, and execute strategies—while you focus on alpha."
+"Stop coding everything from scratch. SlickForge provides specialized AI agents that analyze markets and research opportunities, while you focus on alpha."
 
 ### For Institutional
 
-"SlickForge brings the same multi-agent intelligence used by quantitative hedge funds to your trading operation—without the overhead of building it yourself."
+"SlickForge brings multi-agent research to your trading operation, without the overhead of building it yourself."
 
 ---
 
@@ -761,7 +761,7 @@ Slick Intelligence. Forged Returns.
 "While QuantConnect gives you backtesting infrastructure, SlickForge gives you intelligent agents that collaborate to build, test, and execute strategies."
 
 **vs AlgoTrader**:
-"AlgoTrader is enterprise software. SlickForge is open-source innovation—institutional intelligence without institutional cost."
+"AlgoTrader is enterprise software. SlickForge is open source."
 
 **vs Building Your Own**:
 "Why spend months integrating LLMs, RL engines, and multi-agent systems? SlickForge provides the framework so you can focus on strategies, not infrastructure."
@@ -777,7 +777,7 @@ Subject: Welcome to SlickForge ⚒️
 
 Hi [Name],
 
-Welcome to SlickForge—where slick intelligence forges superior returns!
+Welcome to SlickForge, where slick intelligence forges superior returns!
 
 You've joined a community of quantitative traders who believe in 
 precision, collaboration, and results.
@@ -818,7 +818,7 @@ What's New in SlickForge v2.0:
    Advanced risk management with real-time VaR monitoring
 
 💨 SlickForge Flow  
-   Multi-source data pipeline for seamless integration
+   Multi-source data pipeline
 
 🔧 Improvements:
    • 40% faster backtesting in Crucible

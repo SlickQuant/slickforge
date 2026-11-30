@@ -4,7 +4,7 @@
 
 **A product of Slick Quant LLC**
 
-SlickForge is a team of AI quant agents that research, size and trade a multi-asset book: stocks, ETFs, futures, options, FX and crypto. LLM research desks write ideas and signals, an RL agent runs a daily multi-asset sleeve, and deterministic risk layers have the last word on every order. The same research agents can be rented by customers as signal feeds or as their own dedicated instances.
+SlickForge is a team of AI quant agents that research, size and trade a multi-asset book: stocks, ETFs, FX and crypto, with futures and options later. LLM research desks write ideas and signals, an RL agent runs a daily multi-asset sleeve, and deterministic risk layers have the last word on every order. Customers can rent the research agents as signal feeds or as their own dedicated instances.
 
 **Status:** design phase. This repo holds the v2 design. Code comes next, following the [roadmap](docs/ROADMAP.md).
 

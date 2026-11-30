@@ -1,0 +1,241 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "asset_class": {
+      "enum": [
+        "EQUITY",
+        "ETF",
+        "FUTURE",
+        "OPTION",
+        "FX_SPOT",
+        "CRYPTO_SPOT",
+        "CRYPTO_PERP"
+      ],
+      "title": "Asset Class",
+      "type": "string"
+    },
+    "broker_id": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Broker Id",
+      "type": "string"
+    },
+    "calendar": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Calendar",
+      "type": "string"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "expiry": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expiry"
+    },
+    "first_notice": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "First Notice"
+    },
+    "funding_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Funding Model"
+    },
+    "fx_base": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fx Base"
+    },
+    "fx_quote": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fx Quote"
+    },
+    "id": {
+      "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "last_trade": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Trade"
+    },
+    "lot_size": {
+      "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+      "title": "Lot Size",
+      "type": "string"
+    },
+    "margin_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Margin Model"
+    },
+    "min_qty": {
+      "default": "0",
+      "pattern": "^\\d+(\\.\\d+)?$",
+      "title": "Min Qty",
+      "type": "string"
+    },
+    "multiplier": {
+      "default": "1",
+      "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+      "title": "Multiplier",
+      "type": "string"
+    },
+    "pip": {
+      "anyOf": [
+        {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pip"
+    },
+    "right": {
+      "anyOf": [
+        {
+          "enum": [
+            "C",
+            "P"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Right"
+    },
+    "settlement": {
+      "anyOf": [
+        {
+          "enum": [
+            "cash",
+            "physical"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Settlement"
+    },
+    "strike": {
+      "anyOf": [
+        {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Strike"
+    },
+    "tick_size": {
+      "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+      "title": "Tick Size",
+      "type": "string"
+    },
+    "underlying": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Underlying"
+    },
+    "venue": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Venue",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "asset_class",
+    "venue",
+    "broker_id",
+    "currency",
+    "tick_size",
+    "lot_size",
+    "calendar"
+  ],
+  "title": "Instrument",
+  "type": "object"
+}

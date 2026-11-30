@@ -1,0 +1,106 @@
+{
+  "$defs": {
+    "Kill": {
+      "additionalProperties": false,
+      "description": "One tripped kill switch. Re-arming it takes a human (docs/RISK.md#kill-switch).",
+      "properties": {
+        "reason": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "global",
+            "account",
+            "sleeve"
+          ],
+          "title": "Scope",
+          "type": "string"
+        },
+        "since": {
+          "format": "date-time",
+          "title": "Since",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "maxLength": 31,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "required": [
+        "scope",
+        "reason",
+        "since"
+      ],
+      "title": "Kill",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Published every second. The gate's final check is that this state is fresh.",
+  "properties": {
+    "kills": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Kill"
+      },
+      "title": "Kills",
+      "type": "array"
+    },
+    "loss_pct_vs_hwm": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Loss Pct Vs Hwm",
+      "type": "object"
+    },
+    "margin_use_pct": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Margin Use Pct"
+    },
+    "reduce_only": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "title": "Reduce Only",
+      "type": "object"
+    },
+    "stale": {
+      "default": false,
+      "title": "Stale",
+      "type": "boolean"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ts"
+  ],
+  "title": "RiskState",
+  "type": "object"
+}

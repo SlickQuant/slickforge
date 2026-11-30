@@ -1,0 +1,192 @@
+{
+  "additionalProperties": false,
+  "description": "Everything a customer needs to read a call and settle it, and no vendor prices.",
+  "properties": {
+    "benchmark": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Benchmark"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confidence"
+    },
+    "direction": {
+      "enum": [
+        "long",
+        "short",
+        "abstain"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "disclaimer_id": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Disclaimer Id",
+      "type": "string"
+    },
+    "entry": {
+      "enum": [
+        "next_close",
+        "next_open"
+      ],
+      "title": "Entry",
+      "type": "string"
+    },
+    "horizon_sessions": {
+      "maximum": 5000,
+      "minimum": 1,
+      "title": "Horizon Sessions",
+      "type": "integer"
+    },
+    "idea_url": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "pattern": "^https://",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Idea Url"
+    },
+    "instrument": {
+      "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+      "title": "Instrument",
+      "type": "string"
+    },
+    "invalidation": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Invalidation",
+      "type": "string"
+    },
+    "predicted_event": {
+      "const": "excess_return_positive",
+      "title": "Predicted Event",
+      "type": "string"
+    },
+    "product": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Product",
+      "type": "string"
+    },
+    "published_at": {
+      "format": "date-time",
+      "title": "Published At",
+      "type": "string"
+    },
+    "record_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Record Id",
+      "type": "string"
+    },
+    "ref_price": {
+      "anyOf": [
+        {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ref Price"
+    },
+    "risk_label": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Risk Label",
+      "type": "string"
+    },
+    "score": {
+      "maximum": 1.0,
+      "minimum": -1.0,
+      "title": "Score",
+      "type": "number"
+    },
+    "scoring_contract": {
+      "pattern": "^settle-[a-z0-9][a-z0-9._-]*$",
+      "title": "Scoring Contract",
+      "type": "string"
+    },
+    "stop": {
+      "anyOf": [
+        {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stop"
+    },
+    "summary": {
+      "maxLength": 240,
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "target": {
+      "anyOf": [
+        {
+          "pattern": "^(\\d*[1-9]\\d*(\\.\\d+)?|\\d+\\.\\d*[1-9]\\d*)$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target"
+    }
+  },
+  "required": [
+    "record_id",
+    "product",
+    "published_at",
+    "instrument",
+    "direction",
+    "score",
+    "horizon_sessions",
+    "entry",
+    "benchmark",
+    "predicted_event",
+    "scoring_contract",
+    "invalidation",
+    "risk_label",
+    "summary",
+    "disclaimer_id"
+  ],
+  "title": "PublicSignal",
+  "type": "object"
+}

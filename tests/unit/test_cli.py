@@ -12,6 +12,7 @@ from slickforge import __version__
 from slickforge.core import doctor
 from slickforge.core.cli import app
 from slickforge.core.doctor import Check, Status
+from slickforge.core.schemas.export import SCHEMAS
 
 runner = CliRunner()
 
@@ -105,3 +106,73 @@ def test_doctor_fails_when_data_root_is_a_file(tmp_path: Path) -> None:
 
     assert result.exit_code == 1, result.output
     assert "not a directory" in result.output
+
+
+def test_schemas_export_writes_every_artifact_and_an_index(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["schemas", "export", "--out", str(tmp_path)])
+
+    assert result.exit_code == 0, result.output
+    index = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
+    assert set(index["models"]) == {model.__name__ for model in SCHEMAS.values()}
+    assert (tmp_path / "idea.schema.json").is_file()
+    assert "index.json" in result.output
+
+
+def test_schemas_export_is_deterministic(tmp_path: Path) -> None:
+    first, second = tmp_path / "first", tmp_path / "second"
+
+    assert runner.invoke(app, ["schemas", "export", "--out", str(first)]).exit_code == 0
+    assert runner.invoke(app, ["schemas", "export", "--out", str(second)]).exit_code == 0
+
+    names = sorted(path.name for path in first.iterdir())
+    assert names == sorted(path.name for path in second.iterdir())
+    for name in names:
+        assert (first / name).read_bytes() == (second / name).read_bytes()
+
+
+def test_schemas_check_passes_right_after_an_export(tmp_path: Path) -> None:
+    runner.invoke(app, ["schemas", "export", "--out", str(tmp_path)])
+
+    result = runner.invoke(app, ["schemas", "export", "--out", str(tmp_path), "--check"])
+
+    assert result.exit_code == 0, result.output
+    assert "current" in result.output
+
+
+def test_schemas_check_flags_drift(tmp_path: Path) -> None:
+    runner.invoke(app, ["schemas", "export", "--out", str(tmp_path)])
+    (tmp_path / "idea.schema.json").write_text("{}\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["schemas", "export", "--out", str(tmp_path), "--check"])
+
+    assert result.exit_code == 1
+    assert "stale" in result.output
+
+
+def test_schemas_check_flags_a_missing_directory(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["schemas", "export", "--out", str(tmp_path / "nope"), "--check"])
+
+    assert result.exit_code == 1
+    assert "stale" in result.output
+
+
+def test_schemas_check_flags_an_orphan(tmp_path: Path) -> None:
+    runner.invoke(app, ["schemas", "export", "--out", str(tmp_path)])
+    (tmp_path / "renamed_away.schema.json").write_text("{}", encoding="utf-8")
+
+    result = runner.invoke(app, ["schemas", "export", "--out", str(tmp_path), "--check"])
+
+    assert result.exit_code == 1
+    assert "orphaned" in result.output
+    assert "renamed_away.schema.json" in result.output
+
+
+def test_schemas_check_flags_crlf(tmp_path: Path) -> None:
+    runner.invoke(app, ["schemas", "export", "--out", str(tmp_path)])
+    path = tmp_path / "idea.schema.json"
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+
+    result = runner.invoke(app, ["schemas", "export", "--out", str(tmp_path), "--check"])
+
+    assert result.exit_code == 1
+    assert "stale" in result.output

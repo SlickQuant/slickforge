@@ -11,7 +11,7 @@ class Instrument(BaseModel):
     venue: str
     broker_id: str
     currency: str
-    multiplier: Decimal = 1
+    multiplier: Decimal = 1  # options and futures must state it
     tick_size: Decimal
     lot_size: Decimal
     min_qty: Decimal

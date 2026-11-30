@@ -1,0 +1,334 @@
+{
+  "$defs": {
+    "Assumption": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "last_checked": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Checked"
+        },
+        "statement": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        },
+        "status": {
+          "default": "holds",
+          "enum": [
+            "holds",
+            "weakening",
+            "damaged",
+            "broken"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "statement"
+      ],
+      "title": "Assumption",
+      "type": "object"
+    },
+    "EvidenceRef": {
+      "additionalProperties": false,
+      "description": "Provenance for one tool result. Claims in an Idea cite these ids.",
+      "properties": {
+        "arguments": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Arguments",
+          "type": "object"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "data_snapshot_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Snapshot Id"
+        },
+        "id": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "tool": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Tool",
+          "type": "string"
+        },
+        "vendor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vendor"
+        }
+      },
+      "required": [
+        "id",
+        "tool",
+        "as_of"
+      ],
+      "title": "EvidenceRef",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "RedLine": {
+      "additionalProperties": false,
+      "description": "A condition with an action committed before the condition exists.",
+      "properties": {
+        "action": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "condition": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Condition",
+          "type": "string"
+        },
+        "status": {
+          "default": "armed",
+          "enum": [
+            "armed",
+            "triggered",
+            "cleared"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "triggered_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Triggered At"
+        }
+      },
+      "required": [
+        "condition",
+        "action"
+      ],
+      "title": "RedLine",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "agent_version": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Agent Version",
+      "type": "string"
+    },
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "assumptions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Assumption"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "catalysts": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Catalysts",
+      "type": "array"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "confidence_raw": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence Raw",
+      "type": "number"
+    },
+    "data_snapshot_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Data Snapshot Id",
+      "type": "string"
+    },
+    "desk": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Desk",
+      "type": "string"
+    },
+    "direction": {
+      "enum": [
+        "long",
+        "short",
+        "flat",
+        "abstain"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "evidence": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EvidenceRef"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "horizon_days": {
+      "maximum": 3650,
+      "minimum": 1,
+      "title": "Horizon Days",
+      "type": "integer"
+    },
+    "id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "info_grade": {
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ],
+      "title": "Info Grade",
+      "type": "string"
+    },
+    "instruments": {
+      "items": {
+        "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Instruments",
+      "type": "array"
+    },
+    "invalidation": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Invalidation",
+      "type": "string"
+    },
+    "model_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Model Ids",
+      "type": "array"
+    },
+    "prompt_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Prompt Hash",
+      "type": "string"
+    },
+    "red_lines": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RedLine"
+      },
+      "title": "Red Lines",
+      "type": "array"
+    },
+    "revision_of": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Revision Of"
+    },
+    "summary": {
+      "maxLength": 240,
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "thesis": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Thesis",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "desk",
+    "agent_version",
+    "as_of",
+    "summary",
+    "thesis",
+    "instruments",
+    "direction",
+    "horizon_days",
+    "info_grade",
+    "confidence_raw",
+    "confidence",
+    "invalidation",
+    "model_ids",
+    "prompt_hash",
+    "data_snapshot_id"
+  ],
+  "title": "Idea",
+  "type": "object"
+}

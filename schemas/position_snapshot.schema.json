@@ -1,0 +1,94 @@
+{
+  "$defs": {
+    "Position": {
+      "additionalProperties": false,
+      "properties": {
+        "avg_price": {
+          "pattern": "^\\d+(\\.\\d+)?$",
+          "title": "Avg Price",
+          "type": "string"
+        },
+        "instrument": {
+          "maxLength": 31,
+          "pattern": "^[A-Z]{2,6}:[A-Za-z0-9._-]{1,32}:[A-Za-z0-9._-]{1,64}$",
+          "title": "Instrument",
+          "type": "string"
+        },
+        "qty": {
+          "pattern": "^-?\\d+(\\.\\d+)?$",
+          "title": "Qty",
+          "type": "string"
+        },
+        "realized_pnl": {
+          "default": "0",
+          "pattern": "^-?\\d+(\\.\\d+)?$",
+          "title": "Realized Pnl",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instrument",
+        "qty",
+        "avg_price"
+      ],
+      "title": "Position",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Per sleeve, every 5s and on change; the input to reconciliation.",
+  "properties": {
+    "cash": {
+      "anyOf": [
+        {
+          "pattern": "^-?\\d+(\\.\\d+)?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cash"
+    },
+    "nav": {
+      "anyOf": [
+        {
+          "pattern": "^-?\\d+(\\.\\d+)?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Nav"
+    },
+    "positions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Position"
+      },
+      "title": "Positions",
+      "type": "array"
+    },
+    "sleeve": {
+      "maxLength": 31,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "title": "Sleeve",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sleeve",
+    "ts"
+  ],
+  "title": "PositionSnapshot",
+  "type": "object"
+}

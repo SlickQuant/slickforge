@@ -180,7 +180,7 @@ flowchart LR
 - `body_hash`, `prev_hash`, `signature`
 - `kind`, `as_of`, `written_at`, `payload jsonb`, `meta jsonb`, `model_ids`, `prompt_hash`, `data_snapshot_id`, `signer_key_id`: copies of `body` fields, for queries only. Verification trusts none of them, and reports a copy that disagrees with `body`.
 
-A trigger rejects UPDATE and DELETE.
+Triggers reject UPDATE, DELETE and TRUNCATE.
 
 **Hashing and signing.**
 

@@ -63,6 +63,22 @@ Heavy extras stay opt-in so a hub deploy never pulls torch: `uv sync --extra sim
 `--extra agents`, `--extra hub`. `doctor` reports `skipped` for anything not provisioned yet; add
 `--strict` in production so an unconfigured database is a failure rather than a fresh start.
 
+### Postgres tests
+
+They skip unless `SLICKFORGE_DATABASE_URL` is set. With Docker running, in Git Bash:
+
+```bash
+docker start slickforge-pg-test 2>/dev/null || MSYS_NO_PATHCONV=1 docker run -d --name slickforge-pg-test \
+  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=slickforge \
+  -p 127.0.0.1:55432:5432 --tmpfs /var/lib/postgresql/data postgres:16
+until docker exec slickforge-pg-test pg_isready -qh 127.0.0.1; do sleep 1; done
+SLICKFORGE_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/slickforge uv run pytest
+docker stop slickforge-pg-test
+```
+
+The container is reused and starts with an empty database each time. Keep `127.0.0.1` in the URL:
+`localhost` can try `::1` first and stall every connection for up to 130 s.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

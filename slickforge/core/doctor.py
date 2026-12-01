@@ -89,17 +89,22 @@ def check_database(settings: Settings) -> Check:
     if not url:
         return Check("database", Status.SKIPPED, f"{ENV_PREFIX}DATABASE_URL not set")
     try:
-        password = conninfo_to_dict(url).get("password")
-    except psycopg.ProgrammingError:
-        # libpq quotes the whole string back, password included, so none of its text is shown.
-        return Check("database", Status.FAIL, f"{ENV_PREFIX}DATABASE_URL is malformed")
-    try:
         with psycopg.connect(url, connect_timeout=3) as conn:
             conn.execute("SELECT 1")
     except Exception as exc:  # the psycopg hierarchy is wide; the driver text is the useful part
-        detail = _redact(f"{type(exc).__name__}: {exc}", url, None if password is None else str(password))
-        return Check("database", Status.FAIL, _short(detail))
+        return Check("database", Status.FAIL, database_problem(exc, url))
     return Check("database", Status.OK, "connected, SELECT 1 ok")
+
+
+def database_problem(exc: Exception, url: str) -> str:
+    """The driver's text, with the connection string and its password cut out."""
+    try:
+        password = conninfo_to_dict(url).get("password")
+    except psycopg.ProgrammingError:
+        # libpq quotes the whole string back, password included, so none of its text is shown.
+        return f"{ENV_PREFIX}DATABASE_URL is malformed"
+    secret = None if password is None else str(password)
+    return _short(_redact(f"{type(exc).__name__}: {exc}", url, secret))
 
 
 def check_data_root(settings: Settings) -> Check:

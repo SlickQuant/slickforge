@@ -96,6 +96,7 @@ Checked in `Y:\repo` on 2026-11-28:
 - **slick-queue-py, slick-stream-buffer-py and the multiplexer bindings** are the only Python ↔ C++ shared-memory paths. `SpscQueue` is lossless, and the MPMC queue drops on lag.
 - **Out-of-process broker registration is buggy.** `TradingEngine::wait_for_brokers_ready` has a null dereference on an empty read and an inverted loop condition, so in practice only the first IPC broker registers. The fix is item 9 in [SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#required-slick-trader-changes).
 - **`slick-trader-plan.md` and `slick-trader-strategies` are stale** against the current plugin API. `slick_quant` is an unrelated SaaS starter and isn't used.
+- **Python strategies are planned for slick-trader 0.12.** Scripts run in-process on their own thread and count as trusted code. SlickForge doesn't use them for forge-core or the bridge ([SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#python-strategies)).
 
 ## Spec review (2026-11-28)
 

@@ -318,6 +318,8 @@ Price history arrives through the WP0.10 downloaders. The gateway reads the PIT 
 
 Today strategies, the web thread and any shm writer all publish to one `order_request_queue_` (`core/trading_engine.hpp:60`), and every connector reads it. Risk runs only in `StrategyBase::submit_order` (`strategy_base.hpp:323`). `close_all_positions` skips it (`:486`), and the web thread calls `submit_order`, `set_limits` and `halt_strategy` directly (`web_server.cpp:944`, `:1108`, `:1311`).
 
+WP0.7 starts after slick-trader 0.12, which adds Python strategies. `ScriptStrategy` is a `StrategyBase` on the worker, the scripts run on their own thread, and lock-free rings connect the two. 0.12 leaves the v3 changes to the tasks below.
+
 **Tasks**
 
 1. **Split the queue.**
@@ -334,16 +336,24 @@ Today strategies, the web thread and any shm writer all publish to one `order_re
    It wraps `RiskManager`, which keeps its limit storage. `RiskManager::validate_order` becomes the internal implementation.
 3. **OrderGateway.**
    - A new class that strategies get instead of the raw queue. `submit`, `modify` and `cancel` run the gate synchronously, since strategies already run on the StrategyManager thread, then publish to the post-gate queue.
-   - `flatten(instrument)` replaces `close_all_positions`' raw publish. It's reduce-only, uses IOC limit slices inside the band, and goes through the gate.
+   - `flatten(instrument)` replaces `close_all_positions`' raw publish. It's reduce-only, uses IOC limit slices inside the band, and goes through the gate. The Python `close_all_positions` maps to it too. It has gone through `validate_order` since 0.12.
 4. **StrategyManager drains intents.** It drains `order_intent_queue_` on every loop iteration (external and web-originated requests), runs the gate and publishes the result. Rejects go on the bus through a new `gate` producer on `event_mux_`, so the web UI and the journal see them.
 5. **API v3** (`STRATEGY_API_VERSION = 3`):
    - `initialize(const json&, PositionTracker&, PnLCalculator&, const RiskManager&, OrderGateway&)`. RiskManager becomes const, so plugins can't change their own limits.
-   - Add `virtual void on_timer(int64_t now_ns) {}`, called every `strategy_timer_interval_us` (default 1000).
-   - Inject a `Clock` into StrategyManager and StrategyBase in place of the direct `steady_clock::now()` calls at `strategy_manager.cpp:507` and `:517`.
-   - Update the `market_maker` and `order_stacker` plugins. `slick-trader-strategies` stays as it is; it's already stale.
+   - Promote 0.12's core-only `IPolledStrategy` to `IStrategy` virtuals:
+     - `virtual bool poll(int64_t now_ns) { return false; }`, called on every loop with the injected Clock's time. forge_bridge drains its command ring here.
+     - `virtual void drain() {}`, called on stop.
+
+     A virtual means no `dynamic_cast` across the plugin boundary.
+   - Inject a `Clock` into StrategyManager and StrategyBase in place of the direct `steady_clock::now()` calls at `strategy_manager.cpp:507` and `:517`. The Python `now()` reads the same Clock.
+   - Add a lockstep mode for Python strategies, in which the worker waits for the Python thread to finish each batch. That makes WP1.3 replays of a script deterministic, since quote conflation no longer depends on thread timing.
+   - Update the `market_maker` and `order_stacker` plugins, `ScriptStrategy` and the `slick_trader_python` host module. `slick-trader-strategies` stays as it is; it's already stale.
 6. **Web thread fix.** `POST /api/orders` publishes a request to the intent queue tagged MANUAL. `PUT .../risk`, halt and resume go through `control_queue_`, and StrategyManager applies them. The web thread no longer touches RiskManager or strategies.
+   - A manual reject now happens on the worker, so REST needs an async reply path to keep returning 422.
+   - 0.12's rule that a reject raised off the worker isn't forwarded to Python goes away.
 7. **Default deny.**
    - An instrument or strategy without a limits entry is rejected. `risk.default_deny` defaults to true.
+   - A C++ plugin isn't opened unless an enabled config names its file, the rule 0.12 already applies to Python scripts. Opening a plugin runs its own code, so the check has to come first.
    - Add limits for MANUAL, market_maker and order_stacker to `config/config_example.json`.
    - Limits load from signed JSON (WP1.6 compiles it from YAML). Unsigned limits are refused unless `environment` is `Sim`.
 8. **Fix out-of-process broker registration.** In `wait_for_brokers_ready` (`trading_engine.cpp:262`), fix the null dereference on an empty read and the inverted loop condition. See change 9 in [SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#required-slick-trader-changes).
@@ -351,7 +361,7 @@ Today strategies, the web thread and any shm writer all publish to one `order_re
 **Tests** (in `tests/test_risk_gate.cpp`, plus updates to `test_order_request_routing.cpp` and `test_strategy_ownership.cpp`):
 
 - A raw `NewOrderEvent` on the intent queue that's over its limit is rejected, and the reject shows up on the bus.
-- `flatten` passes in reduce-only mode, but a flatten priced outside the band is rejected.
+- `flatten` passes in reduce-only mode, from C++ and from a Python script, but a flatten priced outside the band is rejected.
 - No limits entry means rejected.
 - With the kill switch on, only reduce orders and cancels pass.
 - Two sells of 75 against a long of 100: the second is classified as open and rejected under reduce-only. This is a regression test for today's `check_position_limit`.
@@ -362,7 +372,9 @@ Today strategies, the web thread and any shm writer all publish to one `order_re
 - A mandate expires with working orders on both sides: opens are cancelled, and reduces and cancels still pass.
 - Stale RiskState means only reduce-only orders pass.
 - An order posted from the web is gated on the worker thread (TSan-clean).
-- A v2 plugin is refused by the loader with a clear message.
+- A v2 plugin, or a Python host module built against v2, is refused by the loader with a clear message.
+- A plugin file with no enabled config is never opened.
+- A Python probe script replayed twice in lockstep mode sends identical orders.
 - Two out-of-process brokers both register, and an empty control queue at startup doesn't crash.
 
 **Perf**, measured with slick-perfmon probes:
@@ -430,7 +442,7 @@ Lives in `slick-trader/strategies/forge_bridge/`, as an in-tree reference plugin
 
 **Channels.** The plugin creates two rings, `slick::spsc_queue<ForgeRecord>` cmd and evt. Their names come from the plugin config.
 
-**on_timer**
+**poll**
 
 - Drains cmd, runs the target assembler, steps the algos, and sends heartbeats.
 - Stale-heartbeat rule: after 5s with no Python heartbeat, finish the current slice and start no new parents.
@@ -843,8 +855,8 @@ Total build is about 87 ew: P0 20.5, P1 13.5, P2 18, P3 20, P4 15.
 
 **C++ track**
 
-1. WP0.7 tasks 1 and 2: queue split and RiskGate with the existing checks. Gate tests, including the `close_all_positions` regression test.
-2. WP0.7 task 5: the API v3 signature, `on_timer` and Clock injection. Migrate the two in-tree plugins.
+1. Ship slick-trader 0.12 (Python strategies) first. Then WP0.7 tasks 1 and 2: queue split and RiskGate with the existing checks. Gate tests, including the `close_all_positions` regression test.
+2. WP0.7 task 5: the API v3 signature, `poll`/`drain` and Clock injection. Migrate the two in-tree plugins and `ScriptStrategy`.
 3. In parallel, the second C++ engineer builds the WP0.10 Coinbase and Alpaca downloaders first, since both SDKs are ready. Then WP0.9 oanda-cpp, starting with the check that slick-net can read OANDA's chunked streams.
 
 **Python track**

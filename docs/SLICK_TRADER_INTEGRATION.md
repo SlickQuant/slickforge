@@ -84,7 +84,7 @@ struct TargetCommit { ForgeHeader h; uint64_t target_id; uint32_t n_entries; uin
 
 ## Execution algos in forge_bridge
 
-The bridge is an IStrategy v2 plugin (`SLICK_TRADER_EXPORT_STRATEGY`). It submits through `StrategyBase::submit_order`, and from v2 the RiskGate also checks every order after that.
+The bridge is an IStrategy v3 plugin (`SLICK_TRADER_EXPORT_STRATEGY`). It submits through the `OrderGateway`, so the RiskGate checks every order.
 
 | exec_style | Behaviour |
 |---|---|
@@ -108,7 +108,7 @@ These are dependencies for SlickForge. They're done in the slick-trader repo, ea
    - If the request queue reports loss, treat it as a kill-switch event.
 
    The plan (WP0.7 in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#wp07-slick-trader-riskgate-and-strategy-api-v3-45-ew)): split the queue into a pre-gate intent queue, drained on the StrategyManager thread, and a post-gate queue that only connectors read. Strategies get an `OrderGateway` instead of the raw queue (strategy API v3).
-2. **forge_bridge plugin.** The channels, messages and algos above, plus the RiskState publisher. It needs the API v3 `on_timer` hook to poll its command ring, since IStrategy v2 only has market data and order callbacks.
+2. **forge_bridge plugin.** The channels, messages and algos above, plus the RiskState publisher. It needs the API v3 `poll(now_ns)` hook to drain its command ring, since IStrategy v2 only has market data and order callbacks.
 3. **Alpaca and OANDA connectors** (decision D1).
    - Alpaca, on alpaca-cpp, covers equities, ETFs and options, including OPRA data and auction (`opg`/`cls`) orders.
    - OANDA, on the new oanda-cpp SDK, covers FX.
@@ -142,6 +142,14 @@ Rules:
 - **Use a permissively licensed broker SDK.** lumibot's broker code is a good reference for broker quirks (IBKR contract resolution and pacing, futures rolls, multi-leg options), but it's GPL-3.0. It's a reference, not a dependency.
 - **Mirror the event structs** with the same generator as the bridge messages (WP1.1), with layout tests.
 - **Decide what happens when the C++ connector lands.** Either retire the sidecar, or keep it on purpose for venues where C++ isn't worth it.
+
+## Python strategies
+
+slick-trader 0.12 runs `.py` strategies inside the engine. Each one is a `ScriptStrategy` on the worker thread, the scripts run on their own Python thread, and lock-free rings connect the two. SlickForge doesn't build on them:
+
+- **forge-core stays out of process.** Running it inside the engine would put torch, DuckDB and LLM calls in the trading process.
+- **forge_bridge stays C++.** Python strategies conflate quotes and run off the worker thread. Replays would depend on thread timing, and RiskState reads gate and monitor state only because it shares the worker thread.
+- **Scripts are trusted code.** Inside the engine process, `ctypes` can reach the post-gate queue and the broker keys, and no gate can stop it. Only reviewed scripts run there, and LLM-generated code never does ([AGENTS.md](AGENTS.md#quant-lab)). Write access to the plugins folder is guarded like the broker keys.
 
 ## Testing path
 

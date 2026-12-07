@@ -79,6 +79,7 @@ Other desks keep their own veto lists in their SKILL.md (for example, crypto vet
   - that the code reads no data past the bar it trades on (it is replayed with future bars masked, and the results must match),
   - that it doesn't call the clock,
   - that it uses no randomness without a seed.
+- **Generated code never runs in slick-trader.** slick-trader can host Python strategies, but they run as trusted code inside the trading process. Quant lab code stays in the sandbox against the forge-sim API. To reach live it needs a human port or review ([SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#python-strategies)).
 - **The promotion pipeline is in [RISK.md](RISK.md#promotion-pipeline).**
 
 ## Portfolio and risk agents

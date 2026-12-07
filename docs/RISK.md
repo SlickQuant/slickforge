@@ -172,6 +172,9 @@ Tightening applies right away and can come from the L3 committee or an auto-demo
 | Raise any limit or risk budget | human approval |
 | Re-arm after a kill switch | human |
 | Add a broker, account or asset class | human |
+| Deploy a C++ plugin or Python script to slick-trader | human, reviewed code only |
+
+Plugins and scripts run inside slick-trader with full access to its memory, so the gate can't contain them. LLM-generated code never goes there ([SLICK_TRADER_INTEGRATION.md](SLICK_TRADER_INTEGRATION.md#python-strategies)).
 
 ## Mandates
 

@@ -9,16 +9,14 @@ bytes and make an honest old record look forged.
 from __future__ import annotations
 
 import json
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any
 
 from slickforge.core.keys import VerifyKey
 from slickforge.core.ledger.body import chain_link, signing_preimage
+from slickforge.core.ledger.compare import same_instant, same_json
 from slickforge.core.ledger.store import LedgerStore, StoredRecord
-from slickforge.core.schemas.types import to_utc
 
 _META_COLUMNS = frozenset({"model_ids", "prompt_hash", "data_snapshot_id", "signer_key_id"})
 _INSTANT_COLUMNS = frozenset({"as_of", "written_at"})
@@ -149,45 +147,7 @@ def _column_drift(stored: StoredRecord, body: Mapping[str, Any]) -> list[Problem
     problems: list[Problem] = []
     for name, value in stored.columns.items():
         expected = meta_map.get(name) if name in _META_COLUMNS else body.get(name)
-        same = _same_instant if name in _INSTANT_COLUMNS else _same_json
+        same = same_instant if name in _INSTANT_COLUMNS else same_json
         if not same(value, expected):
             problems.append(Problem(stored.seq, "column", f"{name} disagrees with the body"))
     return problems
-
-
-def _same_json(left: Any, right: Any) -> bool:
-    """Equality as RFC 8785 sees it: every number is a double, and true is not 1.
-
-    jsonb hands 1e23 back as the integer 10**23, which Python does not call equal to 1e23.
-    """
-    if isinstance(left, bool) or isinstance(right, bool):
-        return left is right
-    if isinstance(left, int | float) and isinstance(right, int | float):
-        return _double(left) == _double(right)
-    if isinstance(left, Mapping) and isinstance(right, Mapping):
-        return left.keys() == right.keys() and all(_same_json(left[key], right[key]) for key in left)
-    if isinstance(left, list | tuple) and isinstance(right, list | tuple):
-        return len(left) == len(right) and all(map(_same_json, left, right))
-    return bool(left == right)
-
-
-def _double(value: float) -> float:
-    try:
-        return float(value)
-    except OverflowError:  # an integer past the largest double, which no body can hold
-        return math.nan
-
-
-def _same_instant(left: Any, right: Any) -> bool:
-    try:
-        return _instant(left) == _instant(right)
-    except (TypeError, ValueError):
-        return False
-
-
-def _instant(value: Any) -> datetime:
-    if isinstance(value, datetime):
-        return to_utc(value)
-    if isinstance(value, str):
-        return to_utc(datetime.fromisoformat(value))
-    raise TypeError(f"{type(value).__name__} is not a timestamp")

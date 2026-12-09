@@ -229,7 +229,7 @@ Triggers reject UPDATE, DELETE and TRUNCATE.
 ### WP0.4 Clock, config, scheduler (0.5 ew)
 
 - `core/clock.py`: a `Clock` protocol with `LiveClock` and `SimClock` (stepped). No other module reads the wall clock. The ruff ban from WP0.1 already enforces that and exempts this file. It can't see method reads such as `loop.time()`, so the scheduler takes time only from the injected clock.
-- `core/config.py`: WP0.1 ships env-only settings. This adds YAML files layered in the order base, env, local. Secrets come from env or the OS keyring, never from files in the repo.
+- `core/config.py`: WP0.1 ships env-only settings. This adds YAML files layered in the order base, env, local. Secrets come from env and never from files in the repo. OS keyring support comes later.
 - `core/scheduler.py`: an asyncio cron on exchange calendars (`exchange_calendars`, plus a 24x7 calendar for crypto) that runs jobs on the injected clock.
 
 **Tests.** A scheduler run on `SimClock` fires jobs at the expected session times across a DST change.

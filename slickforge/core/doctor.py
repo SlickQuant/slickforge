@@ -51,8 +51,9 @@ def run_doctor() -> list[Check]:
     """Load settings from the environment and run every check."""
     try:
         settings = Settings()
-    except ValidationError as exc:
-        return [_guarded("python", check_python), Check("config", Status.FAIL, _config_problem(exc))]
+    except ValueError as exc:  # ValidationError, or a settings file that will not load
+        detail = _config_problem(exc) if isinstance(exc, ValidationError) else _short(f"config: {exc}")
+        return [_guarded("python", check_python), Check("config", Status.FAIL, detail)]
     return run_checks(settings)
 
 

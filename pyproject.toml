@@ -25,12 +25,20 @@ dependencies = [
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
   "psycopg[binary]>=3.2",
+  "pyyaml>=6",
   "typer>=0.15",
 ]
 
 [project.optional-dependencies]
 # Market data, simulation and RL need these; a hub deploy must not pull torch.
-sim = ["duckdb>=1.1", "numba>=0.61", "numpy>=1.26", "polars>=1.12", "pyarrow>=18"]
+sim = [
+  "duckdb>=1.1",
+  "exchange_calendars>=4.5",
+  "numba>=0.61",
+  "numpy>=1.26",
+  "polars>=1.12",
+  "pyarrow>=18",
+]
 rl = ["gymnasium>=1.0", "stable-baselines3>=2.3", "torch>=2.5"]
 agents = ["anthropic>=0.40", "langgraph>=0.2", "openai>=1.55"]
 hub = ["fastapi>=0.115", "mcp>=1.0", "stripe>=11", "uvicorn[standard]>=0.32"]
@@ -40,12 +48,14 @@ slickforge = "slickforge.core.cli:main"
 
 [dependency-groups]
 dev = [
+  "exchange_calendars>=4.5",
   "hypothesis>=6.118",
   "mypy>=1.13",
   "pre-commit>=4.0",
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
   "ruff>=0.8",
+  "types-pyyaml>=6",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -112,6 +122,11 @@ extra_checks = true
 no_implicit_reexport = true
 strict_equality = true
 warn_return_any = true
+
+[[tool.mypy.overrides]]
+# exchange_calendars ships no py.typed marker, and stubbing it here is not worth the effort.
+module = ["exchange_calendars", "exchange_calendars.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"

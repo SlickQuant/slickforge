@@ -98,6 +98,38 @@ def test_doctor_json_survives_invalid_config(tmp_path: Path) -> None:
     assert {"name": "config", "status": "fail"}.items() <= payload["checks"][-1].items()
 
 
+def test_doctor_json_survives_a_broken_config_file(tmp_path: Path) -> None:
+    (tmp_path / "base.yaml").write_text("data_root: [unclosed\n", encoding="utf-8")
+    env = {**_env(tmp_path), "SLICKFORGE_CONFIG_DIR": str(tmp_path)}
+
+    result = runner.invoke(app, ["doctor", "--json"], env=env)
+
+    assert result.exit_code == 1, result.output
+    payload = json.loads(result.stdout)
+    assert payload["ok"] is False
+    assert payload["checks"][-1]["name"] == "config"
+    assert "base.yaml" in payload["checks"][-1]["detail"]
+
+
+def test_doctor_json_survives_an_unreadable_config_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "base.yaml").write_text("data_root: /data/forge\n", encoding="utf-8")
+
+    def denied(*_args: object, **_kwargs: object) -> str:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "read_text", denied)
+    env = {**_env(tmp_path), "SLICKFORGE_CONFIG_DIR": str(tmp_path)}
+
+    result = runner.invoke(app, ["doctor", "--json"], env=env)
+
+    assert result.exit_code == 1, result.output
+    payload = json.loads(result.stdout)
+    assert payload["checks"][-1]["name"] == "config"
+    assert "cannot be read" in payload["checks"][-1]["detail"]
+
+
 def test_doctor_fails_when_data_root_is_a_file(tmp_path: Path) -> None:
     not_a_dir = tmp_path / "data"
     not_a_dir.write_text("nope", encoding="utf-8")
